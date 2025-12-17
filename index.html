@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UDAL State Simulator v4.0 - Magna Carta Edition</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Roboto:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { udal: { blue: '#002060', red: '#A51C30', gold: '#C5A059', gray: '#F3F4F6' } },
+                    fontFamily: { serif: ['Merriweather', 'serif'], title: ['Cinzel', 'serif'], sans: ['Roboto', 'sans-serif'], mono: ['Courier Prime', 'monospace'] },
+                    animation: { 'fade-in': 'fadeIn 0.8s ease-out', 'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both', 'stamp': 'stamp 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards' },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        shake: { '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' }, '20%, 80%': { transform: 'translate3d(2px, 0, 0)' }, '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' }, '40%, 60%': { transform: 'translate3d(4px, 0, 0)' } },
+                        stamp: { '0%': { opacity: '0', transform: 'scale(2) rotate(10deg)' }, '100%': { opacity: '1', transform: 'scale(1) rotate(-5deg)' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f3f4f6; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #002060; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 3px; }
+        .tooltip-container:hover .tooltip-content { opacity: 1; visibility: visible; transform: translateY(0); }
+        
+        /* Estilos específicos para impresión / PDF */
+        @media print {
+            body { background: white; -webkit-print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            .print-container { border: 4px double #002060; padding: 40px; margin: 0; }
+            .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; font-size: 8rem; font-family: 'Cinzel'; color: #000; z-index: -1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root">
+        <div style="height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: #002060; color: white;">
+            <h1 style="font-family: 'Times New Roman', serif; font-size: 2rem;">Cargando Simulador v4.0...</h1>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 1. BASE DE DATOS DE AUTORES ---
+        const AUTHORS = {
+            diogenes: { name: 'Diógenes', bio: 'El Cínico.', work: 'Anécdotas' },
+            socrates: { name: 'Sócrates', bio: 'Es mejor sufrir una injusticia.', work: 'Apología' },
+            plato: { name: 'Platón', bio: 'Reyes filósofos.', work: 'La República' },
+            aristotle: { name: 'Aristóteles', bio: 'Animal político.', work: 'La Política' },
+            hobbes: { name: 'Thomas Hobbes', bio: 'El hombre es un lobo.', work: 'Leviatán' },
+            locke: { name: 'John Locke', bio: 'Vida, Libertad, Propiedad.', work: 'Dos Tratados' },
+            rousseau: { name: 'J.J. Rousseau', bio: 'El hombre nace libre.', work: 'Contrato Social' },
+            marx: { name: 'Karl Marx', bio: 'Lucha de clases.', work: 'El Capital' },
+            nietzsche: { name: 'Nietzsche', bio: 'Voluntad de poder.', work: 'Zaratustra' },
+            weber: { name: 'Max Weber', bio: 'Violencia legítima.', work: 'Economía y Sociedad' },
+            schmitt: { name: 'Carl Schmitt', bio: 'Estado de excepción.', work: 'Teología Política' },
+            foucault: { name: 'Michel Foucault', bio: 'Vigilar y Castigar.', work: 'Vigilar y Castigar' },
+            habermas: { name: 'Habermas', bio: 'Democracia deliberativa.', work: 'Facticidad y Validez' },
+            nozick: { name: 'Robert Nozick', bio: 'Anarquía y Estado.', work: 'Anarquía' },
+            orwell: { name: 'George Orwell', bio: 'Gran Hermano.', work: '1984' },
+            campanella: { name: 'Campanella', bio: 'Comunidad de bienes.', work: 'Ciudad del Sol' },
+            jefferson: { name: 'Jefferson', bio: 'Árbol de la libertad.', work: 'Cartas' },
+            asimov: { name: 'Asimov', bio: 'La violencia es el último recurso.', work: 'Fundación' },
+            kafka: { name: 'Kafka', bio: 'La ley es inaccesible.', work: 'El Proceso' },
+            thoreau: { name: 'Thoreau', bio: 'Desobediencia Civil.', work: 'Del Deber' },
+            voltaire: { name: 'Voltaire', bio: 'Libertad de expresión.', work: 'Tolerancia' },
+            kant: { name: 'Immanuel Kant', bio: 'Imperativo categórico.', work: 'Metafísica' },
+            bodin: { name: 'Jean Bodin', bio: 'Soberanía absoluta.', work: 'Los Seis Libros' },
+            gaiman: { name: 'Neil Gaiman', bio: 'Historias y sueños.', work: 'Sandman' },
+            moore: { name: 'Alan Moore', bio: 'Anarquía y máscaras.', work: 'V de Vendetta' },
+            lovecraft: { name: 'H.P. Lovecraft', bio: 'Horror cósmico.', work: 'Cthulhu' },
+            machiavelli: { name: 'Maquiavelo', bio: 'El fin justifica los medios.', work: 'El Príncipe' },
+            beccaria: { name: 'Doctrina Legal', bio: 'Principios penales.', work: 'Tratados' },
+            vitoria: { name: 'F. de Vitoria', bio: 'Derecho Internacional.', work: 'Relectiones' },
+            augustine: { name: 'Ulpiano', bio: 'Justicia romana.', work: 'Digesto' },
+            civil_law: { name: 'Código Civil', bio: 'Leyes civiles.', work: 'Código' },
+            human_rights: { name: 'Corte IDH', bio: 'Derechos Humanos.', work: 'Convención' }
+        };
+
+        // --- 2. ESCENARIOS (FASE A) ---
+        const SCENARIOS = [
+            { id: 1, cat: 'AUTH', title: "Origen del Poder", desc: "El viejo régimen ha caído. Las masas miran al Palacio con hambre.", options: [{ auth: AUTHORS.hobbes, text: "Se decreta que el Estado de Naturaleza es guerra; cedemos libertad absoluta al Soberano.", stats: { A: 25, L: -15, S: 10 } }, { auth: AUTHORS.locke, text: "El gobierno es un contrato revocable para proteger Vida, Libertad y Propiedad.", stats: { A: -10, L: 20, S: 5 } }, { auth: AUTHORS.kafka, text: "La autoridad emana de una Burocracia invisible; obedecemos porque no hay opción.", stats: { A: 15, L: -5, S: -10 } }] },
+            { id: 2, cat: 'PROP', title: "La Propiedad", desc: "¿De quién es el trigo almacenado?", options: [{ auth: AUTHORS.marx, text: "Abolición de la propiedad privada y socialización de los medios de producción.", stats: { A: 20, L: -20, S: -15 } }, { auth: AUTHORS.nozick, text: "La propiedad privada legítima es un absoluto inviolable, libre de impuestos.", stats: { A: -5, L: 25, S: 5 } }, { auth: AUTHORS.campanella, text: "Comunidad de bienes; nada será privado para disolver el egoísmo.", stats: { A: 20, L: -25, S: 10 } }] },
+            { id: 3, cat: 'SPEECH', title: "La Palabra", desc: "Panfletos circulan en la oscuridad.", options: [{ auth: AUTHORS.voltaire, text: "El Estado defenderá hasta la muerte el derecho a expresar lo que detesta.", stats: { A: -15, L: 30, S: -5 } }, { auth: AUTHORS.plato, text: "Se prohíben fábulas y discursos que corrompan el espíritu cívico.", stats: { A: 20, L: -20, S: 10 } }, { auth: AUTHORS.moore, text: "Las ideas son a prueba de balas. La censura es el miedo del tirano.", stats: { A: -20, L: 35, S: -20 } }] },
+            { id: 4, cat: 'JUST', title: "El Castigo", desc: "La sociedad exige sangre.", options: [{ auth: AUTHORS.foucault, text: "Vigilancia perpetua en lugar del suplicio; el alma moldeada en el Panóptico.", stats: { A: 15, L: -15, S: 10 } }, { auth: AUTHORS.kant, text: "Ley del Talión como imperativo ético: quien ha matado debe morir.", stats: { A: 10, L: -5, S: 5 } }, { auth: AUTHORS.gaiman, text: "La justicia debe ser una historia de redención, no solo un final trágico.", stats: { A: 0, L: 10, S: 5 } }] },
+            { id: 5, cat: 'FAITH', title: "La Fe", desc: "Los sacerdotes reclaman superioridad.", options: [{ auth: AUTHORS.nietzsche, text: "Muerte de los viejos dioses; el Estado dictará los nuevos valores.", stats: { A: 20, L: 5, S: -10 } }, { auth: AUTHORS.lovecraft, text: "Los dioses no nos odian ni nos aman; somos irrelevantes ante el cosmos.", stats: { A: -5, L: -5, S: -20 } }, { auth: AUTHORS.jefferson, text: "Muro de separación absoluto entre la Iglesia y el Estado.", stats: { A: -5, L: 20, S: 5 } }] },
+            { id: 6, cat: 'EDU', title: "La Educación", desc: "¿A quién pertenecen las mentes?", options: [{ auth: AUTHORS.plato, text: "Los niños pertenecen a la República y serán educados por el Estado.", stats: { A: 20, L: -20, S: 10 } }, { auth: AUTHORS.thoreau, text: "Libertad educativa total, sin adoctrinamiento estatal obligatorio.", stats: { A: -10, L: 20, S: -5 } }, { auth: AUTHORS.aristotle, text: "Educación pública uniforme para formar ciudadanos en la virtud.", stats: { A: 10, L: -5, S: 15 } }] },
+            { id: 7, cat: 'WAR', title: "La Guerra", desc: "El enemigo se acerca.", options: [{ auth: AUTHORS.schmitt, text: "El Estado se define por la distinción amigo-enemigo en guerra total.", stats: { A: 30, L: -20, S: 10 } }, { auth: AUTHORS.moore, text: "La guerra es el fracaso de la imaginación. No lucharemos sus batallas.", stats: { A: -20, L: 15, S: -15 } }, { auth: AUTHORS.asimov, text: "La violencia es el último recurso del incompetente.", stats: { A: 5, L: 5, S: 15 } }] },
+            { id: 8, cat: 'ECON', title: "La Economía", desc: "Fluctuaciones salvajes.", options: [{ auth: AUTHORS.weber, text: "Burocracia racional para regular cada transacción económica.", stats: { A: 15, L: -10, S: 20 } }, { auth: AUTHORS.locke, text: "Laissez-faire; la mano invisible corregirá el rumbo sin injerencia.", stats: { A: -10, L: 25, S: -5 } }, { auth: AUTHORS.campanella, text: "Economía planificada centralmente por magistrados sabios.", stats: { A: 20, L: -20, S: 10 } }] },
+            { id: 9, cat: 'TECH', title: "La Máquina", desc: "Ética vs Progreso.", options: [{ auth: AUTHORS.asimov, text: "Leyes Robóticas: la máquina siempre servirá y protegerá al humano.", stats: { A: 10, L: 5, S: 10 } }, { auth: AUTHORS.orwell, text: "Tecnología avanzada exclusivamente para vigilancia y control estatal.", stats: { A: 25, L: -25, S: 15 } }, { auth: AUTHORS.gaiman, text: "Las máquinas son sueños hechos metal; dejemos que sueñen con nosotros.", stats: { A: -5, L: 10, S: -5 } }] },
+            { id: 10, cat: 'LEGACY', title: "El Legado", desc: "¿Qué dejamos atrás?", options: [{ auth: AUTHORS.bodin, text: "Sucesión clara y hereditaria para mantener la estabilidad perpetua.", stats: { A: 20, L: -10, S: 20 } }, { auth: AUTHORS.habermas, text: "Poder fundamentado en democracia deliberativa y diálogo continuo.", stats: { A: -10, L: 20, S: 5 } }, { auth: AUTHORS.lovecraft, text: "No importa lo que construyamos, el tiempo y el caos lo devorarán.", stats: { A: -10, L: 0, S: -30 } }] }
+        ];
+
+        // --- 3. EVENTOS (FASE B) ---
+        const EVENTS = [
+            { type: 'SOURCE', title: "Hallazgo Arqueológico", cat: 'PRINCIPLE', context: "En las ruinas del antiguo senado, se encontró una tabla de bronce intacta.", opts: [{t:"P", label:"PRINCIPIO", title:"Pacta Sunt Servanda", txt:"Los pactos deben cumplirse siempre como ley suprema.", auth: AUTHORS.bodin, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Ius Soli", txt:"Quien nace en este suelo, pertenece a esta nación.", auth: AUTHORS.aristotle, stats:{A:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Gloria Publica", txt:"La gloria del Estado es el fin supremo.", auth: AUTHORS.schmitt, stats:{A:10}}] },
+            { type: 'CRISIS', title: "El Ojo Público", cat: 'PRIVACY', context: "La paranoia crece. Se dice que los conspiradores susurran en la oscuridad.", opts: [{title:"Panóptico Digital", txt:"Instalación obligatoria de cámaras en domicilios.", auth: AUTHORS.orwell, stats:{A:20, L:-20}}, {title:"Máscaras de Anonimato", txt:"Se garantiza el derecho absoluto al secreto.", auth: AUTHORS.moore, stats:{A:-15, L:20}}, {title:"Transparencia Radical", txt:"Si no haces nada malo, no tienes nada que temer.", auth: AUTHORS.foucault, stats:{A:10, L:-5}}] },
+            { type: 'SOURCE', title: "El Manifiesto de los Sabios", cat: 'DOCTRINE', context: "Los filósofos han publicado una tesis que desafía al poder.", opts: [{t:"P", label:"PRINCIPIO", title:"In Dubio Pro Reo", txt:"Ante la duda, se favorecerá la libertad del acusado.", auth: AUTHORS.beccaria, stats:{L:10}}, {t:"D", label:"DERECHO", title:"Habeas Corpus", txt:"Derecho a ser presentado vivo ante el juez inmediatamente.", auth: AUTHORS.locke, stats:{L:10}}, {t:"F", label:"FIN DEL ESTADO", title:"Bien Común", txt:"El interés colectivo prima sobre cualquier derecho individual.", auth: AUTHORS.rousseau, stats:{A:10}}] },
+            { type: 'CRISIS', title: "Pre-Crimen", cat: 'JUST', context: "La ciencia permite predecir la conducta antisocial con un 99% de acierto.", opts: [{title:"Detención Preventiva", txt:"Encerrar antes de que cometan el crimen.", auth: AUTHORS.hobbes, stats:{A:20, L:-20, S:10}}, {title:"Libre Albedrío", txt:"Nadie es culpable de lo que aún no ha hecho.", auth: AUTHORS.kant, stats:{A:-10, L:15}}, {title:"Profecía Onírica", txt:"Los sueños de crimen se tratan como terapia, no delito.", auth: AUTHORS.gaiman, stats:{A:0, L:5, S:5}}] },
+            { type: 'SOURCE', title: "La Paz de Westfalia", cat: 'WAR', context: "Tras la guerra fronteriza, aprendemos lecciones de sangre.", opts: [{t:"P", label:"PRINCIPIO", title:"Ultima Ratio", txt:"La fuerza es el último recurso del Estado.", auth: AUTHORS.asimov, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Asilo", txt:"Protección al perseguido por causas políticas.", auth: AUTHORS.vitoria, stats:{L:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Soberanía", txt:"Ningún poder externo tiene jurisdicción en este suelo.", auth: AUTHORS.bodin, stats:{A:10}}] },
+            { type: 'CRISIS', title: "La Válvula de Escape", cat: 'ORDER', context: "La presión social es insostenible.", opts: [{title:"La Purga", txt:"Una noche sin ley al año para purgar la ira.", auth: AUTHORS.hobbes, stats:{A:10, S:-10}}, {title:"Carnaval del Caos", txt:"Celebrar la locura inherente del universo.", auth: AUTHORS.lovecraft, stats:{A:-20, S:-20}}, {title:"Ley Marcial", txt:"Toque de queda absoluto. Nadie sale.", auth: AUTHORS.schmitt, stats:{A:25, L:-20, S:15}}] },
+            { type: 'SOURCE', title: "El Fallo Histórico", cat: 'HUMAN', context: "La Corte Suprema ha emitido una sentencia que cambia todo.", opts: [{t:"P", label:"PRINCIPIO", title:"Pro Hominem", txt:"Interpretar siempre la ley a favor de la persona humana.", auth: AUTHORS.human_rights, stats:{L:15}}, {t:"D", label:"DERECHO", title:"Igualdad", txt:"La ley es ciega al origen, raza o credo.", auth: AUTHORS.aristotle, stats:{S:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Justicia", txt:"La voluntad constante de dar a cada uno lo suyo.", auth: AUTHORS.augustine, stats:{S:5}}] },
+            { type: 'CRISIS', title: "Crisis de Recursos", cat: 'ECON', context: "La hambruna aprieta. No hay proteínas.", opts: [{title:"Soylent Green", txt:"Procesamiento industrial de restos biológicos.", auth: AUTHORS.machiavelli, stats:{A:15, L:-15}}, {title:"Ayuda Mutua", txt:"Redes de apoyo vecinal anarquista.", auth: AUTHORS.moore, stats:{A:-15, L:15}}, {title:"Fantasía de Abundancia", txt:"Convencer al pueblo de que el hambre es virtud.", auth: AUTHORS.gaiman, stats:{A:5, S:10}}] },
+            { type: 'SOURCE', title: "La Voz del Pueblo", cat: 'CUSTOM', context: "Las tradiciones orales exigen ser ley escrita.", opts: [{t:"P", label:"PRINCIPIO", title:"Buena Fe", txt:"Se presume la honestidad en los actos de los ciudadanos.", auth: AUTHORS.civil_law, stats:{S:5}}, {t:"D", label:"DERECHO", title:"Resistencia", txt:"Derecho a desobedecer mandatos tiránicos.", auth: AUTHORS.thoreau, stats:{L:15, A:-10}}, {t:"F", label:"FIN DEL ESTADO", title:"Felicidad", txt:"El fin del gobierno es la felicidad pública.", auth: AUTHORS.jefferson, stats:{L:10}}] },
+            // 10B
+            { type: 'FINAL', title: "Destino Final", cat: 'AUTH', context: "La crisis final se acerca. ¿Cómo sobreviviremos?", opts: [ {title:"Mente Colmena", txt:"Suprimir individualidad.", auth: AUTHORS.orwell, stats:{A:30, L:-30, S:30}}, {title:"Tierra de Nadie", txt:"Dinamitar el parlamento.", auth: AUTHORS.moore, stats:{A:-40, L:40, S:-40}}, {title:"Despertar de Cthulhu", txt:"Aceptar la locura.", auth: AUTHORS.lovecraft, stats:{A:-10, L:0, S:-50}}, {title:"Carta Blanca", txt:"Escribe tu propio destino.", auth: {name: "Jugador"}, stats:{L:20, A:-10, S:10}, isCustom: true} ] }
+        ];
+
+        const CYNICAL_FEEDBACK = ["La esperanza es el primer paso hacia la decepción.", "El abismo nos devuelve la mirada.", "Tus ciudadanos envidian a los muertos.", "Has comprado paz con terror.", "La historia es una alucinación.", "El miedo es constante.", "La libertad es elegir tu jaula.", "Hemos legislado contra la gravedad."];
+
+        function App() {
+            const [phase, setPhase] = useState('INTRO'); 
+            const [stateName, setStateName] = useState('');
+            const [stage, setStage] = useState(1);
+            const [subStage, setSubStage] = useState('SCENARIO'); 
+            const [stats, setStats] = useState({ A: 50, L: 50, S: 50 });
+            const [log, setLog] = useState([]);
+            const [dailyMsg, setDailyMsg] = useState('');
+            const [btnPhrase, setBtnPhrase] = useState('');
+            const [derogationCount, setDerogationCount] = useState(0);
+
+            const [customInputMode, setCustomInputMode] = useState(false);
+            const [customText, setCustomText] = useState('');
+            const [customSource, setCustomSource] = useState('');
+            const [tempCustomCat, setTempCustomCat] = useState('');
+            const [tempCustomStats, setTempCustomStats] = useState({});
+            
+            const scrollRef = useRef(null);
+            useEffect(() => { if(scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [log]);
+
+            useEffect(() => {
+                if (derogationCount > 3) {
+                    setTimeout(() => setPhase('FAILED'), 1000);
+                }
+            }, [derogationCount]);
+
+            const addLog = (text, source, category, optStats) => {
+                let isDerogation = false;
+                setLog(prevLog => {
+                    const newLog = prevLog.map(entry => {
+                        if (entry.cat === category && !entry.derogated && category) {
+                            isDerogation = true;
+                            return { ...entry, derogated: true, derogationRef: prevLog.length + 1 };
+                        }
+                        return entry;
+                    });
+                    if (isDerogation) {
+                        setDerogationCount(prev => prev + 1);
+                        setStats(curr => ({...curr, S: curr.S - 15})); 
+                    }
+                    return [...newLog, { id: prevLog.length + 1, text, source: `(${source})`, cat: category, derogated: false }];
+                });
+                if(optStats) updateStats(optStats);
+            };
+
+            const getRandomPhrase = () => CYNICAL_FEEDBACK[Math.floor(Math.random() * CYNICAL_FEEDBACK.length)];
+
+            const handleScenario = (opt, cat) => {
+                const safeAuth = opt.auth ? opt.auth.name : 'Desconocido';
+                addLog(opt.text, `Ref: ${safeAuth}`, cat, opt.stats);
+                setDailyMsg("El dado está echado.");
+                setBtnPhrase(getRandomPhrase());
+                setPhase('DAILY');
+            };
+
+            const handleEventOption = (opt, cat) => {
+                if (opt.isCustom) {
+                    setCustomInputMode(true);
+                    setTempCustomCat(cat);
+                    setTempCustomStats(opt.stats);
+                    return;
+                }
+                const authName = opt.auth ? opt.auth.name : 'Fuente Desconocida';
+                addLog(opt.txt, authName, cat, opt.stats);
+                setDailyMsg("El destino se reescribe.");
+                setBtnPhrase(getRandomPhrase());
+                setPhase('DAILY');
+            };
+
+            const submitCustomOption = () => {
+                if (!customText || !customSource) return;
+                addLog(customText, `${customSource} (Jugador)`, tempCustomCat, tempCustomStats);
+                setDailyMsg("La historia la escriben los presentes.");
+                setBtnPhrase("EL FINAL HA LLEGADO");
+                setPhase('DAILY');
+                setCustomInputMode(false);
+                setCustomText('');
+                setCustomSource('');
+            };
+
+            const updateStats = (d) => {
+                setStats(p => ({
+                    A: Math.min(100, Math.max(0, p.A + (d.A || 0))),
+                    L: Math.min(100, Math.max(0, p.L + (d.L || 0))),
+                    S: Math.min(100, Math.max(0, p.S + (d.S || 0)))
+                }));
+            };
+            
+            const continueFromDaily = () => {
+                if (phase === 'FAILED') return;
+                if (subStage === 'SCENARIO') {
+                    setSubStage('EVENT');
+                    setPhase('GAME');
+                } else {
+                    if (stage >= 10) setPhase('END');
+                    else {
+                        setStage(s => s + 1);
+                        setSubStage('SCENARIO');
+                        setPhase('GAME');
+                    }
+                }
+            };
+
+            const getGovForm = () => {
+                if(stats.A > 70 && stats.L < 30) return "Imperio Totalitario";
+                if(stats.L > 70 && stats.A < 30) return "Anarquía Organizada";
+                if(stats.S < 30) return "Necrocracia Caótica";
+                if(stats.A > 60 && stats.S > 60) return "Tecnocracia de Enjambre";
+                return "República Constitucional";
+            };
+
+            const getEpilogue = () => {
+                if (stats.A > 80) return "Orden perfecto y silencioso.";
+                if (stats.L > 80) return "Caos hermoso, pero inestable.";
+                if (stats.S < 20) return "Lovecraft tenía razón. Fin.";
+                return "Sobrevivimos. No es el paraíso, pero es nuestro.";
+            };
+
+            const getDiagnostic = () => {
+                let diag = "";
+                if (stats.A > stats.L && stats.A > stats.S) diag += "Tendencia: AUTORITARIA. ";
+                else if (stats.L > stats.A && stats.L > stats.S) diag += "Tendencia: LIBERAL. ";
+                else diag += "Tendencia: MIXTA/ESTABLE. ";
+                
+                if (derogationCount === 0) diag += "Estabilidad Jurídica IMPECABLE.";
+                else if (derogationCount <= 2) diag += "Estabilidad Jurídica MODERADA.";
+                else diag += "Estabilidad Jurídica CRÍTICA.";
+
+                return diag;
+            };
+
+            // --- GENERACIÓN DEL HTML CERTIFICADO ---
+            const downloadOfficialDoc = (isFailed = false) => {
+                const title = isFailed ? "ACTA DE DEFUNCIÓN" : "HABEMUS CONSTITUTIO";
+                const subTitle = isFailed ? "Estado Fallido - Null & Void" : `Carta Magna de ${stateName}`;
+                const sealColor = isFailed ? "#A51C30" : "#C5A059";
+                const sealText = isFailed ? "STATUS FAIL" : "PROBATUM EST";
+                
+                let articlesHtml = log.map(l => 
+                    `<div style="margin-bottom: 15px; padding-left: 20px; border-left: 3px solid ${l.derogated ? '#999' : '#002060'}; color: ${l.derogated ? '#999' : '#000'}">
+                        <strong style="display:block; font-family:'Cinzel'; margin-bottom:5px;">ARTÍCULO ${l.id} ${l.derogated ? '[DEROGADO]' : ''}</strong>
+                        <p style="margin:0; text-align:justify; font-style: italic;">"${l.text}"</p>
+                        <small style="display:block; text-align:right; margin-top:5px; font-weight:bold;">— ${l.source}</small>
+                    </div>`
+                ).join('');
+
+                const docContent = `
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Documento Oficial - ${stateName}</title>
+                        <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Merriweather:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+                        <style>
+                            body { background-color: #f0e6d2; font-family: 'Merriweather', serif; padding: 40px; color: #1a1a1a; }
+                            .container { max-width: 800px; margin: 0 auto; border: 8px double #002060; padding: 60px; background: white; box-shadow: 0 0 20px rgba(0,0,0,0.2); position: relative; }
+                            h1 { font-family: 'Cinzel', serif; text-align: center; color: #002060; font-size: 3em; margin-bottom: 10px; border-bottom: 2px solid #C5A059; padding-bottom: 20px; }
+                            h2 { text-align: center; color: #555; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em; margin-bottom: 40px; }
+                            .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 100px; opacity: 0.05; font-family: 'Cinzel'; pointer-events: none; white-space: nowrap; }
+                            .seal { position: absolute; bottom: 40px; right: 40px; width: 150px; height: 150px; border: 4px solid ${sealColor}; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: ${sealColor}; font-weight: bold; font-family: 'Cinzel'; text-align: center; transform: rotate(-15deg); opacity: 0.8; font-size: 1.2em; mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>'); -webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>'); }
+                            .seal-inner { border: 2px solid ${sealColor}; border-radius: 50%; width: 80%; height: 80%; display: flex; justify-content: center; align-items: center; }
+                            .footer { margin-top: 50px; border-top: 1px solid #ccc; padding-top: 20px; text-align: center; font-size: 0.8em; color: #666; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="watermark">${stateName}</div>
+                            <h1>${title}</h1>
+                            <h2>${subTitle}</h2>
+                            
+                            <div style="margin-bottom: 30px;">
+                                <p><strong>FORMA DE GOBIERNO:</strong> ${getGovForm()}</p>
+                                <p><strong>DIAGNÓSTICO:</strong> ${getDiagnostic()}</p>
+                            </div>
+
+                            <div class="articles">
+                                ${articlesHtml}
+                            </div>
+
+                            ${isFailed ? `<div style="margin-top:40px; border:2px solid red; padding:20px; color:red; font-weight:bold; text-align:center;">
+                                POR UNA REVOLUCIÓN, ESTA CARTA MAGNA QUEDA OFICIALMENTE ABROGADA.
+                            </div>` : ''}
+
+                            <div class="seal">
+                                <div class="seal-inner">
+                                    ${sealText}
+                                </div>
+                            </div>
+
+                            <div class="footer">
+                                Documento Generado por el Simulador de Teoría del Estado UDAL.<br>
+                                Certificado por Dr. Julio César Gómez Quintero.
+                            </div>
+                        </div>
+                        <script>window.print();<\/script>
+                    </body>
+                    </html>
+                `;
+
+                const element = document.createElement("a");
+                const file = new Blob([docContent], {type: 'text/html'});
+                element.href = URL.createObjectURL(file);
+                element.download = `${isFailed ? 'ACTA_FALLIDA' : 'CONSTITUCION'}_${stateName.replace(/\s+/g, '_')}.html`;
+                document.body.appendChild(element);
+                element.click();
+            };
+
+            const sendWhatsapp = (isFailed = false) => {
+                let text = `Dr. Julio, reporte del simulador UDAL.\n\nEstado: ${stateName}\n`;
+                if (isFailed) {
+                    text += `RESULTADO: ESTADO FALLIDO ☠️\n`;
+                    text += `Causa: Revolución por inestabilidad (${derogationCount} derogaciones).\n`;
+                    text += `La constitución ha sido abrogada.`;
+                } else {
+                    text += `Gobierno: ${getGovForm()}\nStats: A:${stats.A}% L:${stats.L}% S:${stats.S}%\nResultado: "${getEpilogue()}"`;
+                }
+                const url = `https://wa.me/522221158614?text=${encodeURIComponent(text)}`;
+                window.open(url, '_blank');
+            };
+
+            // COMPONENTE VISUAL DEL SELLO
+            const Seal = ({ isFailed }) => (
+                <div className={`absolute bottom-10 right-10 w-32 h-32 border-4 rounded-full flex items-center justify-center font-bold text-center p-2 transform -rotate-12 opacity-80 animate-stamp ${isFailed ? 'border-red-800 text-red-800' : 'border-udal-blue text-udal-blue'}`} style={{fontFamily: 'Cinzel'}}>
+                    <div className="border-2 w-full h-full rounded-full flex items-center justify-center text-xs tracking-widest border-current">
+                        {isFailed ? 'ABROGADO\nNULL & VOID' : 'APROBADO\nLEX SUPREMA'}
+                    </div>
+                </div>
+            );
+
+            if (phase === 'INTRO') return (
+                <div className="min-h-screen bg-udal-blue flex flex-col items-center justify-center p-8 text-center animate-fade-in relative overflow-hidden">
+                    <div className="absolute inset-0 bg-black opacity-30"></div>
+                    <div className="bg-white p-12 rounded shadow-2xl max-w-2xl border-t-8 border-udal-red relative z-10">
+                        <h1 className="text-4xl title-font text-udal-blue mb-2 font-bold tracking-widest">BAUTISMO DE SOMBRAS</h1>
+                        <h2 className="text-lg font-serif text-gray-600 mb-6 italic">Simulador de Teoría del Estado v4.0</h2>
+                        <div className="bg-red-50 border-l-4 border-red-600 p-4 mb-6 text-left">
+                            <h3 className="text-red-800 font-bold mb-1">⚠️ REGLA DE ESTADO FALLIDO</h3>
+                            <p className="text-sm text-red-700 font-serif">Máximo 3 derogaciones constitucionales permitidas. A la cuarta, el Estado colapsa.</p>
+                        </div>
+                        <p className="text-gray-800 mb-8 text-lg font-serif italic">"El trono está vacío. ¿Tienes el valor para sentarte?"</p>
+                        <button onClick={() => setPhase('NAMING')} className="bg-udal-red text-white px-8 py-4 font-bold hover:bg-red-900 transition uppercase tracking-widest w-full text-lg shadow-lg border-2 border-red-900">TOMAR EL PODER</button>
+                    </div>
+                </div>
+            );
+
+            if (phase === 'NAMING') return (
+                <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+                    <div className="bg-white p-10 max-w-xl w-full text-center border-4 border-udal-blue shadow-2xl">
+                        <h2 className="text-3xl title-font text-udal-blue mb-4">LA VOZ DEL PUEBLO</h2>
+                        <input value={stateName} onChange={e => setStateName(e.target.value)} placeholder="NOMBRE DEL ESTADO" className="w-full bg-gray-100 p-4 text-center text-2xl title-font text-udal-blue border-b-4 border-udal-red focus:outline-none mb-6 uppercase" />
+                        <button onClick={() => stateName && setPhase('GAME')} className="w-full bg-udal-blue text-white py-4 font-bold hover:bg-blue-900 transition">PROCLAMAR</button>
+                    </div>
+                </div>
+            );
+
+            if (phase === 'FAILED') return (
+                <div className="min-h-screen bg-black flex items-center justify-center p-8 animate-shake">
+                    <div className="max-w-3xl text-center text-red-600 border-4 border-red-800 p-12 bg-gray-900 shadow-[0_0_50px_rgba(255,0,0,0.5)] flex flex-col items-center">
+                        <h1 className="text-6xl title-font font-black mb-4 tracking-widest">ESTADO FALLIDO</h1>
+                        <div className="text-6xl mb-6">☠️</div>
+                        <p className="text-2xl font-serif text-white mb-8 italic">"Has cambiado las reglas tantas veces que ya no existen reglas. La revolución ha comenzado."</p>
+                        <div className="bg-red-900/30 p-4 mb-8 rounded"><span className="text-red-400 font-mono text-xl">DEROGACIONES: {derogationCount} (LÍMITE: 3)</span></div>
+                        <div className="flex gap-4">
+                            <button onClick={() => downloadOfficialDoc(true)} className="bg-gray-700 text-white px-6 py-3 hover:bg-gray-600 uppercase font-bold tracking-widest border border-gray-500">💾 ACTA DE DEFUNCIÓN</button>
+                            <button onClick={() => sendWhatsapp(true)} className="bg-green-700 text-white px-6 py-3 hover:bg-green-600 uppercase font-bold tracking-widest border border-green-500">📱 AVISAR AL DR.</button>
+                            <button onClick={() => window.location.reload()} className="bg-red-700 text-white px-6 py-3 hover:bg-red-600 uppercase font-bold tracking-widest border border-red-500">REINICIAR</button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (phase === 'END') return (
+                <div className="min-h-screen bg-gray-200 p-8 flex justify-center overflow-y-auto">
+                    {/* Contenedor Imprimible */}
+                    <div className="print-container bg-white max-w-4xl w-full shadow-2xl my-4 animate-fade-in flex flex-col border-8 border-double border-udal-blue relative overflow-hidden">
+                        
+                        <div className="bg-udal-blue p-10 text-center border-b-4 border-udal-gold text-white no-print">
+                            <h1 className="text-5xl title-font mb-2 font-bold">HABEMUS CONSTITUTIO</h1>
+                            <p className="italic font-serif opacity-80">Carta Magna de {stateName}</p>
+                        </div>
+
+                        {/* Encabezado visible solo al imprimir/pdf */}
+                        <div className="hidden print:block text-center mb-10 pt-10">
+                            <h1 className="text-4xl title-font font-bold text-udal-blue">CONSTITUCIÓN DE {stateName.toUpperCase()}</h1>
+                            <div className="w-full h-1 bg-black my-4"></div>
+                        </div>
+
+                        <div className="p-12 flex-grow relative">
+                            {/* Marca de Agua */}
+                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-9xl text-gray-100 font-title pointer-events-none select-none z-0 rotate-45 opacity-50">
+                                {stateName}
+                            </div>
+
+                            <div className="bg-yellow-50 border border-yellow-200 p-6 mb-8 rounded relative z-10 no-print">
+                                <h4 className="font-bold text-udal-blue mb-2 uppercase tracking-widest">Diagnóstico de Estado</h4>
+                                <p className="font-serif text-gray-700 italic">{getDiagnostic()}</p>
+                            </div>
+
+                            <div className="mb-10 text-center px-8 relative z-10">
+                                <h3 className="text-udal-red font-bold uppercase tracking-[0.2em] mb-4 text-sm">Preámbulo</h3>
+                                <p className="font-serif text-lg leading-loose text-gray-800 italic text-justify">"Nosotros, los supervivientes de {stateName}, bajo la forma de una <strong>{getGovForm()}</strong>, decretamos esta Ley Suprema."</p>
+                            </div>
+                            <hr className="border-gray-300 my-8 relative z-10" />
+                            <div className="space-y-6 relative z-10">
+                                {log.map(art => (
+                                    <div key={art.id} className={art.derogated ? "opacity-50" : ""}>
+                                        <div className="flex justify-between items-baseline">
+                                            <span className={`block title-font font-bold text-lg mb-1 ${art.derogated ? "text-gray-500 line-through" : "text-udal-blue"}`}>ARTÍCULO {art.id}</span>
+                                            {art.derogated && <span className="text-xs font-bold text-red-600">(DEROGADO POR ART. {art.derogationRef})</span>}
+                                        </div>
+                                        <p className={`font-serif text-justify leading-relaxed ${art.derogated ? "text-gray-400 line-through" : "text-gray-800"}`}>{art.text}</p>
+                                        <p className="text-right text-xs text-udal-red mt-2 font-bold italic">{art.source}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="bg-gray-100 p-8 border-l-4 border-udal-red mt-12 italic text-gray-700 font-serif relative z-10">EPÍLOGO: "{getEpilogue()}"</div>
+                            
+                            {/* SELLO */}
+                            <Seal isFailed={false} />
+                        </div>
+                        
+                        {/* Botones (No se imprimen) */}
+                        <div className="p-6 bg-gray-50 text-center flex flex-col md:flex-row justify-center items-center gap-4 px-10 no-print">
+                            <button onClick={() => downloadOfficialDoc(false)} className="bg-gray-700 text-white px-6 py-3 font-bold uppercase hover:bg-gray-900 w-full md:w-auto shadow-lg">💾 Descargar Oficial (.html)</button>
+                            <button onClick={() => sendWhatsapp(false)} className="bg-green-600 text-white px-6 py-3 font-bold uppercase hover:bg-green-700 w-full md:w-auto shadow-lg">📱 Enviar al Dr. Julio</button>
+                            <button onClick={() => window.print()} className="bg-udal-blue text-white px-6 py-3 font-bold uppercase hover:bg-blue-900 w-full md:w-auto shadow-lg">🖨️ Imprimir / Guardar PDF</button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (phase === 'DAILY') return (
+                <div className="min-h-screen bg-udal-blue flex items-center justify-center p-6">
+                    <div className="bg-white max-w-3xl w-full p-10 border-4 border-udal-gold shadow-2xl text-center animate-fade-in">
+                        <h2 className="text-2xl title-font text-udal-blue mb-2 font-bold uppercase tracking-widest">INFORME</h2>
+                        <div className="w-16 h-1 bg-udal-red mx-auto mb-8"></div>
+                        <div className="flex justify-center gap-4 mb-6">
+                            <div className={`px-4 py-2 rounded font-bold text-white ${derogationCount > 0 ? (derogationCount >= 3 ? 'bg-red-600 animate-pulse' : 'bg-orange-500') : 'bg-green-600'}`}>ESTABILIDAD JURÍDICA: {4 - derogationCount} VIDAS</div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-8 mb-8">
+                            {[ ['AUTORIDAD', stats.A, 'udal-red'], ['LIBERTAD', stats.L, 'blue-600'], ['ESTABILIDAD', stats.S, 'green-700'] ].map(([label, val, col], i) => (
+                                <div key={i} className="flex flex-col items-center">
+                                    <div className="h-32 w-10 bg-gray-200 relative rounded-sm border border-gray-400 overflow-hidden"><div style={{height: `${val}%`}} className={`absolute bottom-0 w-full transition-all duration-1000 bg-${col === 'udal-red' ? 'red-800' : col}`}></div></div>
+                                    <span className="mt-2 font-bold text-xs">{label} {val}%</span>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="bg-gray-900 text-green-400 p-6 font-mono text-left border-l-4 border-green-600 mb-8 shadow-inner">> {dailyMsg}<span className="animate-pulse">_</span></div>
+                        <button onClick={continueFromDaily} className="w-full bg-udal-gold text-white py-4 font-bold hover:bg-yellow-600 transition uppercase tracking-widest shadow-lg">{btnPhrase}</button>
+                    </div>
+                </div>
+            );
+
+            // RENDER JUEGO
+            const currentScenario = SCENARIOS[stage-1];
+            const currentEvent = EVENTS[stage-1]; 
+
+            return (
+                <div className="min-h-screen flex flex-col bg-gray-100">
+                    <header className="bg-udal-blue text-white p-4 border-b-4 border-udal-red sticky top-0 z-50 flex justify-between shadow-xl">
+                        <h1 className="title-font font-bold text-xl tracking-widest text-white">{stateName.toUpperCase()}</h1>
+                        <div className="flex gap-4 items-center">
+                            <div className="text-xs font-bold text-red-300">DEROGACIONES: {derogationCount}/3</div>
+                            <div className="bg-white text-udal-blue text-xs px-3 py-1 font-bold rounded">ETAPA {stage} / 10</div>
+                        </div>
+                    </header>
+                    <div className="flex-grow grid grid-cols-1 lg:grid-cols-12 max-w-7xl mx-auto w-full gap-0 shadow-2xl my-6 bg-white min-h-[80vh]">
+                        <div className="lg:col-span-8 p-10 bg-gray-50 overflow-y-auto border-r border-gray-200">
+                            
+                            {/* FASE A: ESCENARIO */}
+                            {subStage === 'SCENARIO' && currentScenario && (
+                                <div className="animate-fade-in">
+                                    <div className="mb-8 border-l-4 border-udal-blue pl-6 py-2">
+                                        <h2 className="text-3xl title-font text-udal-blue mb-4">{currentScenario.title}</h2>
+                                        <p className="font-serif text-lg text-gray-800 leading-relaxed italic">"{currentScenario.desc}"</p>
+                                    </div>
+                                    <div className="grid gap-6">
+                                        {currentScenario.options.map((opt, i) => (
+                                            <div key={i} onClick={() => handleScenario(opt, currentScenario.cat)} className="tooltip-container group relative bg-white p-6 shadow-md border-2 border-gray-200 hover:border-udal-gold cursor-pointer transition-all hover:-translate-y-1">
+                                                <div className="tooltip-content opacity-0 invisible absolute bottom-full left-0 mb-3 w-full bg-udal-blue text-white text-xs p-4 rounded shadow-2xl transition-all duration-300 z-50 pointer-events-none border border-udal-gold">
+                                                    <strong className="text-udal-gold block text-sm mb-1 title-font">{opt.auth.name}</strong>
+                                                    <em className="text-gray-200 block mb-2">{opt.auth.work}</em>
+                                                    <p className="font-serif">{opt.auth.bio}</p>
+                                                </div>
+                                                <div className="flex justify-between items-center mb-3">
+                                                    <span className="text-xs font-bold text-udal-red uppercase tracking-widest">{opt.auth.name}</span>
+                                                </div>
+                                                <p className="font-serif text-gray-900 text-lg leading-relaxed">"{opt.text}"</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* FASE B: EVENTOS */}
+                            {subStage === 'EVENT' && currentEvent && (
+                                <div className="animate-fade-in">
+                                    
+                                    {customInputMode ? (
+                                        <div className="max-w-2xl mx-auto mt-6 bg-white border-4 border-udal-gold p-8 shadow-2xl">
+                                            <h2 className="text-2xl title-font text-udal-gold mb-6 font-bold text-center">ESCRIBE TU DESTINO</h2>
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-udal-blue uppercase mb-1">Texto del Artículo</label>
+                                                    <textarea value={customText} onChange={e => setCustomText(e.target.value)} className="w-full p-4 border-2 border-gray-300 bg-gray-50 font-serif h-32 focus:border-udal-gold outline-none" placeholder="Ej: Se declara que todo ser humano es un fin en sí mismo..."></textarea>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-bold text-udal-blue uppercase mb-1">Fundamento / Autor</label>
+                                                    <input value={customSource} onChange={e => setCustomSource(e.target.value)} className="w-full p-4 border-2 border-gray-300 bg-gray-50 title-font font-bold focus:border-udal-gold outline-none" placeholder="Ej: Carta de los Derechos Propios" />
+                                                </div>
+                                                <button onClick={submitCustomOption} disabled={!customText || !customSource} className="w-full bg-udal-gold text-white py-4 font-bold uppercase tracking-widest hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed">RATIFICAR EN LA CONSTITUCIÓN</button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="max-w-2xl mx-auto mt-6">
+                                            <div className="text-center mb-8">
+                                                <div className="inline-block text-4xl mb-2 text-udal-gold">✦</div>
+                                                <h2 className="text-3xl title-font text-udal-blue mb-2">{currentEvent.title}</h2>
+                                                <p className="italic text-gray-600 font-serif leading-relaxed">"{currentEvent.context}"</p>
+                                            </div>
+
+                                            {currentEvent.type === 'SOURCE' && (
+                                                <div className="space-y-4">
+                                                    {currentEvent.opts.map((opt, i) => (
+                                                        <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className="w-full text-left bg-white border-l-4 border-udal-blue p-5 shadow hover:bg-blue-50 transition group">
+                                                            <span className="block text-xs font-bold text-gray-400 uppercase mb-1">{opt.label}</span>
+                                                            <h3 className="font-bold text-udal-blue text-lg mb-1 title-font">{opt.title}</h3>
+                                                            <div className="flex justify-between items-center">
+                                                                <p className="text-sm text-gray-700 font-serif italic">"{opt.txt}"</p>
+                                                                <span className="text-xs text-udal-red font-bold ml-2">({opt.auth ? opt.auth.name : 'Desconocido'})</span>
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {currentEvent.type === 'CRISIS' && (
+                                                <div className="border-4 double border-udal-red p-6 bg-white shadow-xl">
+                                                    <h3 className="text-center text-udal-red font-bold uppercase tracking-widest mb-6 border-b pb-2">PROTOCOLO DE EMERGENCIA</h3>
+                                                    <div className="space-y-3">
+                                                        {currentEvent.opts.map((opt, i) => (
+                                                            <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className="w-full text-left p-4 bg-gray-50 border hover:bg-red-50 hover:border-red-300 transition flex flex-col">
+                                                                <span className="font-bold text-udal-blue">{opt.title}</span>
+                                                                <span className="text-sm text-gray-600 italic">"{opt.txt}"</span>
+                                                                <span className="text-xs text-right text-gray-400 mt-1">- {opt.auth ? opt.auth.name : 'Desconocido'}</span>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {currentEvent.type === 'FINAL' && (
+                                                <div className="space-y-4">
+                                                    {currentEvent.opts.map((opt, i) => (
+                                                        <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className={`w-full text-left bg-white border-l-4 ${opt.t === 'C' || opt.isCustom ? 'border-green-500 bg-green-50 hover:bg-green-100' : 'border-udal-blue hover:bg-blue-50'} p-5 shadow transition group`}>
+                                                            <h3 className="font-bold text-udal-blue text-lg mb-1 title-font">{opt.title}</h3>
+                                                            <p className="text-sm text-gray-700 font-serif italic">"{opt.txt}"</p>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="lg:col-span-4 bg-udal-blue border-l-4 border-udal-gold flex flex-col h-[80vh] relative">
+                            <div className="bg-white/10 p-5 text-center border-b border-white/20 shadow-lg z-10 backdrop-blur-sm">
+                                <h3 className="title-font text-xl text-udal-gold tracking-[0.2em] font-bold">PROYECTO DE<br/>CONSTITUCIÓN</h3>
+                                <p className="text-[10px] text-blue-200 mt-2 uppercase font-bold">Lex Fundamentalis</p>
+                            </div>
+                            <div className="flex-grow overflow-y-auto p-6 space-y-8 custom-scroll bg-[#001030]" ref={scrollRef}>
+                                {log.length === 0 && <div className="text-center opacity-30 mt-24"><div className="text-6xl mb-4 grayscale">⚖️</div><p className="font-serif text-udal-gold">Esperando...</p></div>}
+                                {log.map(art => (
+                                    <div key={art.id} className={`animate-fade-in relative pl-4 border-l-2 ${art.derogated ? "border-gray-600" : "border-udal-gold/50"}`}>
+                                        <span className={`absolute -left-[5px] top-0 w-2 h-2 rounded-full ${art.derogated ? "bg-gray-600" : "bg-udal-gold"}`}></span>
+                                        <div className="flex justify-between items-baseline">
+                                            <span className={`block title-font font-bold text-sm mb-2 ${art.derogated ? "text-gray-500 line-through" : "text-udal-gold"}`}>ARTÍCULO {art.id}</span>
+                                            {art.derogated && <span className="text-[10px] text-red-500 font-bold ml-2">DEROGADO</span>}
+                                        </div>
+                                        <p className={`font-serif text-justify text-sm leading-relaxed mb-2 ${art.derogated ? "text-gray-600 line-through" : "text-gray-300"}`}>{art.text}</p>
+                                        <p className="text-right text-[10px] text-gray-500 font-bold uppercase">{art.source}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
