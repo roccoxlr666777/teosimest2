@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UDAL State Simulator v4.0 - Magna Carta Edition</title>
+    <title>UDAL State Simulator v8.0 - Deep Narrative</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
@@ -16,7 +16,9 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: { udal: { blue: '#002060', red: '#A51C30', gold: '#C5A059', gray: '#F3F4F6' } },
+                    colors: { 
+                        udal: { blue: '#002060', red: '#A51C30', gold: '#C5A059', gray: '#F3F4F6' },
+                    },
                     fontFamily: { serif: ['Merriweather', 'serif'], title: ['Cinzel', 'serif'], sans: ['Roboto', 'sans-serif'], mono: ['Courier Prime', 'monospace'] },
                     animation: { 'fade-in': 'fadeIn 0.8s ease-out', 'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both', 'stamp': 'stamp 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards' },
                     keyframes: {
@@ -30,127 +32,225 @@
     </script>
 
     <style>
-        body { font-family: 'Roboto', sans-serif; background-color: #f3f4f6; }
+        body { font-family: 'Roboto', sans-serif; transition: background-color 0.5s; }
         .custom-scroll::-webkit-scrollbar { width: 6px; }
-        .custom-scroll::-webkit-scrollbar-track { background: #002060; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.3); border-radius: 3px; }
         .tooltip-container:hover .tooltip-content { opacity: 1; visibility: visible; transform: translateY(0); }
-        
-        /* Estilos específicos para impresión / PDF */
         @media print {
-            body { background: white; -webkit-print-color-adjust: exact; }
+            body { background: white !important; -webkit-print-color-adjust: exact; }
             .no-print { display: none !important; }
-            .print-container { border: 4px double #002060; padding: 40px; margin: 0; }
-            .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; font-size: 8rem; font-family: 'Cinzel'; color: #000; z-index: -1; }
+            .print-container { border: 4px double #000; padding: 40px; margin: 0; }
         }
     </style>
 </head>
 <body>
 
     <div id="root">
-        <div style="height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: #002060; color: white;">
-            <h1 style="font-family: 'Times New Roman', serif; font-size: 2rem;">Cargando Simulador v4.0...</h1>
+        <div style="height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: #111; color: white;">
+            <h1 style="font-family: 'Times New Roman', serif; font-size: 2rem;">Cargando Narrativa Extendida v8.0...</h1>
         </div>
     </div>
 
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
 
-        // --- 1. BASE DE DATOS DE AUTORES ---
+        // --- DATA DE AUTORES (Base de datos filosófica) ---
         const AUTHORS = {
-            diogenes: { name: 'Diógenes', bio: 'El Cínico.', work: 'Anécdotas' },
-            socrates: { name: 'Sócrates', bio: 'Es mejor sufrir una injusticia.', work: 'Apología' },
-            plato: { name: 'Platón', bio: 'Reyes filósofos.', work: 'La República' },
-            aristotle: { name: 'Aristóteles', bio: 'Animal político.', work: 'La Política' },
-            hobbes: { name: 'Thomas Hobbes', bio: 'El hombre es un lobo.', work: 'Leviatán' },
-            locke: { name: 'John Locke', bio: 'Vida, Libertad, Propiedad.', work: 'Dos Tratados' },
-            rousseau: { name: 'J.J. Rousseau', bio: 'El hombre nace libre.', work: 'Contrato Social' },
-            marx: { name: 'Karl Marx', bio: 'Lucha de clases.', work: 'El Capital' },
-            nietzsche: { name: 'Nietzsche', bio: 'Voluntad de poder.', work: 'Zaratustra' },
-            weber: { name: 'Max Weber', bio: 'Violencia legítima.', work: 'Economía y Sociedad' },
-            schmitt: { name: 'Carl Schmitt', bio: 'Estado de excepción.', work: 'Teología Política' },
-            foucault: { name: 'Michel Foucault', bio: 'Vigilar y Castigar.', work: 'Vigilar y Castigar' },
-            habermas: { name: 'Habermas', bio: 'Democracia deliberativa.', work: 'Facticidad y Validez' },
-            nozick: { name: 'Robert Nozick', bio: 'Anarquía y Estado.', work: 'Anarquía' },
-            orwell: { name: 'George Orwell', bio: 'Gran Hermano.', work: '1984' },
-            campanella: { name: 'Campanella', bio: 'Comunidad de bienes.', work: 'Ciudad del Sol' },
-            jefferson: { name: 'Jefferson', bio: 'Árbol de la libertad.', work: 'Cartas' },
-            asimov: { name: 'Asimov', bio: 'La violencia es el último recurso.', work: 'Fundación' },
-            kafka: { name: 'Kafka', bio: 'La ley es inaccesible.', work: 'El Proceso' },
-            thoreau: { name: 'Thoreau', bio: 'Desobediencia Civil.', work: 'Del Deber' },
-            voltaire: { name: 'Voltaire', bio: 'Libertad de expresión.', work: 'Tolerancia' },
-            kant: { name: 'Immanuel Kant', bio: 'Imperativo categórico.', work: 'Metafísica' },
-            bodin: { name: 'Jean Bodin', bio: 'Soberanía absoluta.', work: 'Los Seis Libros' },
-            gaiman: { name: 'Neil Gaiman', bio: 'Historias y sueños.', work: 'Sandman' },
-            moore: { name: 'Alan Moore', bio: 'Anarquía y máscaras.', work: 'V de Vendetta' },
-            lovecraft: { name: 'H.P. Lovecraft', bio: 'Horror cósmico.', work: 'Cthulhu' },
+            hobbes: { name: 'Thomas Hobbes', bio: 'El hombre es un lobo para el hombre. Sin espada, los pactos son palabras.', work: 'Leviatán' },
+            locke: { name: 'John Locke', bio: 'El Estado debe proteger la Vida, la Libertad y la Propiedad.', work: 'Dos Tratados' },
+            kafka: { name: 'Franz Kafka', bio: 'La burocracia es una máquina incomprensible que nos aplasta.', work: 'El Proceso' },
+            marx: { name: 'Karl Marx', bio: 'La historia es la lucha de clases por los medios de producción.', work: 'El Capital' },
+            nozick: { name: 'Robert Nozick', bio: 'El Estado mínimo es el único moral. Los impuestos son trabajo forzado.', work: 'Anarquía, Estado y Utopía' },
+            campanella: { name: 'T. Campanella', bio: 'Todo debe ser común, incluso las viviendas y las familias.', work: 'La Ciudad del Sol' },
+            voltaire: { name: 'Voltaire', bio: 'No estoy de acuerdo con lo que dices, pero defenderé tu derecho a decirlo.', work: 'Tratado sobre la Tolerancia' },
+            plato: { name: 'Platón', bio: 'La censura es necesaria para educar el alma de los ciudadanos.', work: 'La República' },
+            moore: { name: 'Alan Moore', bio: 'La anarquía es orden sin líderes. El caos es otra cosa.', work: 'V de Vendetta' },
+            foucault: { name: 'Michel Foucault', bio: 'El castigo ha pasado de torturar el cuerpo a vigilar el alma.', work: 'Vigilar y Castigar' },
+            kant: { name: 'Immanuel Kant', bio: 'Si la justicia perece, no tiene sentido que los hombres vivan en la tierra.', work: 'Metafísica de las Costumbres' },
+            gaiman: { name: 'Neil Gaiman', bio: 'Las historias nos dan las herramientas para luchar contra los monstruos.', work: 'Sandman' },
+            nietzsche: { name: 'F. Nietzsche', bio: 'Dios ha muerto. Debemos crear nuestros propios valores.', work: 'Así habló Zaratustra' },
+            lovecraft: { name: 'H.P. Lovecraft', bio: 'La emoción más antigua es el miedo a lo desconocido.', work: 'Cthulhu' },
+            jefferson: { name: 'T. Jefferson', bio: 'Muro de separación entre Iglesia y Estado.', work: 'Estatuto de Virginia' },
+            thoreau: { name: 'H.D. Thoreau', bio: 'El mejor gobierno es el que no gobierna en absoluto.', work: 'Desobediencia Civil' },
+            aristotle: { name: 'Aristóteles', bio: 'La educación es la mejor provisión para la vejez del Estado.', work: 'La Política' },
+            schmitt: { name: 'Carl Schmitt', bio: 'Soberano es quien decide en el estado de excepción.', work: 'Teología Política' },
+            asimov: { name: 'Isaac Asimov', bio: 'La violencia es el último recurso del incompetente.', work: 'Fundación' },
+            weber: { name: 'Max Weber', bio: 'El Estado es el monopolio de la violencia legítima.', work: 'Economía y Sociedad' },
+            orwell: { name: 'George Orwell', bio: 'Quien controla el presente controla el pasado.', work: '1984' },
+            bodin: { name: 'Jean Bodin', bio: 'La soberanía es el poder absoluto y perpetuo de una República.', work: 'Los Seis Libros' },
+            habermas: { name: 'J. Habermas', bio: 'La democracia es un proceso de deliberación constante.', work: 'Facticidad y Validez' },
             machiavelli: { name: 'Maquiavelo', bio: 'El fin justifica los medios.', work: 'El Príncipe' },
-            beccaria: { name: 'Doctrina Legal', bio: 'Principios penales.', work: 'Tratados' },
-            vitoria: { name: 'F. de Vitoria', bio: 'Derecho Internacional.', work: 'Relectiones' },
-            augustine: { name: 'Ulpiano', bio: 'Justicia romana.', work: 'Digesto' },
-            civil_law: { name: 'Código Civil', bio: 'Leyes civiles.', work: 'Código' },
-            human_rights: { name: 'Corte IDH', bio: 'Derechos Humanos.', work: 'Convención' }
+            vitoria: { name: 'F. de Vitoria', bio: 'El mundo es una comunidad de pueblos.', work: 'De Indis' },
+            augustine: { name: 'San Agustín', bio: 'La justicia es dar a cada uno lo suyo.', work: 'La Ciudad de Dios' },
+            beccaria: { name: 'Beccaria', bio: 'Es mejor prevenir delitos que castigarlos.', work: 'De los delitos' },
+            civil: { name: 'Tradición Civil', bio: 'La ley escrita es la razón suprema.', work: 'Corpus Iuris' },
+            human: { name: 'Derechos Humanos', bio: 'Dignidad inherente a la persona.', work: 'Declaración Universal' }
         };
 
-        // --- 2. ESCENARIOS (FASE A) ---
+        // --- ESCENARIOS (NARRATIVA EXPANDIDA) ---
         const SCENARIOS = [
-            { id: 1, cat: 'AUTH', title: "Origen del Poder", desc: "El viejo régimen ha caído. Las masas miran al Palacio con hambre.", options: [{ auth: AUTHORS.hobbes, text: "Se decreta que el Estado de Naturaleza es guerra; cedemos libertad absoluta al Soberano.", stats: { A: 25, L: -15, S: 10 } }, { auth: AUTHORS.locke, text: "El gobierno es un contrato revocable para proteger Vida, Libertad y Propiedad.", stats: { A: -10, L: 20, S: 5 } }, { auth: AUTHORS.kafka, text: "La autoridad emana de una Burocracia invisible; obedecemos porque no hay opción.", stats: { A: 15, L: -5, S: -10 } }] },
-            { id: 2, cat: 'PROP', title: "La Propiedad", desc: "¿De quién es el trigo almacenado?", options: [{ auth: AUTHORS.marx, text: "Abolición de la propiedad privada y socialización de los medios de producción.", stats: { A: 20, L: -20, S: -15 } }, { auth: AUTHORS.nozick, text: "La propiedad privada legítima es un absoluto inviolable, libre de impuestos.", stats: { A: -5, L: 25, S: 5 } }, { auth: AUTHORS.campanella, text: "Comunidad de bienes; nada será privado para disolver el egoísmo.", stats: { A: 20, L: -25, S: 10 } }] },
-            { id: 3, cat: 'SPEECH', title: "La Palabra", desc: "Panfletos circulan en la oscuridad.", options: [{ auth: AUTHORS.voltaire, text: "El Estado defenderá hasta la muerte el derecho a expresar lo que detesta.", stats: { A: -15, L: 30, S: -5 } }, { auth: AUTHORS.plato, text: "Se prohíben fábulas y discursos que corrompan el espíritu cívico.", stats: { A: 20, L: -20, S: 10 } }, { auth: AUTHORS.moore, text: "Las ideas son a prueba de balas. La censura es el miedo del tirano.", stats: { A: -20, L: 35, S: -20 } }] },
-            { id: 4, cat: 'JUST', title: "El Castigo", desc: "La sociedad exige sangre.", options: [{ auth: AUTHORS.foucault, text: "Vigilancia perpetua en lugar del suplicio; el alma moldeada en el Panóptico.", stats: { A: 15, L: -15, S: 10 } }, { auth: AUTHORS.kant, text: "Ley del Talión como imperativo ético: quien ha matado debe morir.", stats: { A: 10, L: -5, S: 5 } }, { auth: AUTHORS.gaiman, text: "La justicia debe ser una historia de redención, no solo un final trágico.", stats: { A: 0, L: 10, S: 5 } }] },
-            { id: 5, cat: 'FAITH', title: "La Fe", desc: "Los sacerdotes reclaman superioridad.", options: [{ auth: AUTHORS.nietzsche, text: "Muerte de los viejos dioses; el Estado dictará los nuevos valores.", stats: { A: 20, L: 5, S: -10 } }, { auth: AUTHORS.lovecraft, text: "Los dioses no nos odian ni nos aman; somos irrelevantes ante el cosmos.", stats: { A: -5, L: -5, S: -20 } }, { auth: AUTHORS.jefferson, text: "Muro de separación absoluto entre la Iglesia y el Estado.", stats: { A: -5, L: 20, S: 5 } }] },
-            { id: 6, cat: 'EDU', title: "La Educación", desc: "¿A quién pertenecen las mentes?", options: [{ auth: AUTHORS.plato, text: "Los niños pertenecen a la República y serán educados por el Estado.", stats: { A: 20, L: -20, S: 10 } }, { auth: AUTHORS.thoreau, text: "Libertad educativa total, sin adoctrinamiento estatal obligatorio.", stats: { A: -10, L: 20, S: -5 } }, { auth: AUTHORS.aristotle, text: "Educación pública uniforme para formar ciudadanos en la virtud.", stats: { A: 10, L: -5, S: 15 } }] },
-            { id: 7, cat: 'WAR', title: "La Guerra", desc: "El enemigo se acerca.", options: [{ auth: AUTHORS.schmitt, text: "El Estado se define por la distinción amigo-enemigo en guerra total.", stats: { A: 30, L: -20, S: 10 } }, { auth: AUTHORS.moore, text: "La guerra es el fracaso de la imaginación. No lucharemos sus batallas.", stats: { A: -20, L: 15, S: -15 } }, { auth: AUTHORS.asimov, text: "La violencia es el último recurso del incompetente.", stats: { A: 5, L: 5, S: 15 } }] },
-            { id: 8, cat: 'ECON', title: "La Economía", desc: "Fluctuaciones salvajes.", options: [{ auth: AUTHORS.weber, text: "Burocracia racional para regular cada transacción económica.", stats: { A: 15, L: -10, S: 20 } }, { auth: AUTHORS.locke, text: "Laissez-faire; la mano invisible corregirá el rumbo sin injerencia.", stats: { A: -10, L: 25, S: -5 } }, { auth: AUTHORS.campanella, text: "Economía planificada centralmente por magistrados sabios.", stats: { A: 20, L: -20, S: 10 } }] },
-            { id: 9, cat: 'TECH', title: "La Máquina", desc: "Ética vs Progreso.", options: [{ auth: AUTHORS.asimov, text: "Leyes Robóticas: la máquina siempre servirá y protegerá al humano.", stats: { A: 10, L: 5, S: 10 } }, { auth: AUTHORS.orwell, text: "Tecnología avanzada exclusivamente para vigilancia y control estatal.", stats: { A: 25, L: -25, S: 15 } }, { auth: AUTHORS.gaiman, text: "Las máquinas son sueños hechos metal; dejemos que sueñen con nosotros.", stats: { A: -5, L: 10, S: -5 } }] },
-            { id: 10, cat: 'LEGACY', title: "El Legado", desc: "¿Qué dejamos atrás?", options: [{ auth: AUTHORS.bodin, text: "Sucesión clara y hereditaria para mantener la estabilidad perpetua.", stats: { A: 20, L: -10, S: 20 } }, { auth: AUTHORS.habermas, text: "Poder fundamentado en democracia deliberativa y diálogo continuo.", stats: { A: -10, L: 20, S: 5 } }, { auth: AUTHORS.lovecraft, text: "No importa lo que construyamos, el tiempo y el caos lo devorarán.", stats: { A: -10, L: 0, S: -30 } }] }
+            { 
+                id: 1, cat: 'AUTH', title: "EL ORIGEN DE LA AUTORIDAD", 
+                contexts: {
+                    EASY: "El sol se pone en la isla. El grupo de supervivientes discute a gritos sobre quién debe decidir dónde dormir y quién vigila el fuego. Sin un acuerdo inmediato, la noche traerá frío y miedo. Debemos pactar nuestra forma de organización.",
+                    NORMAL: "La revolución ha terminado y el humo se disipa sobre el Palacio Nacional. El antiguo monarca ha huido. La plaza está llena de ciudadanos expectantes que exigen saber quién tiene ahora el derecho legítimo de mandar sobre ellos.",
+                    HARD: "Las puertas del búnker se han cerrado herméticamente. Afuera, el contador Geiger marca niveles letales. Adentro, el pánico amenaza con desatar una masacre por los últimos suministros. Necesitamos una autoridad de hierro o moriremos antes del amanecer."
+                },
+                options: [
+                    { auth: AUTHORS.hobbes, btnTitle: "El Leviatán (Absolutismo)", text: "Se decreta que el Estado de Naturaleza es un estado de guerra perpetua, por lo que los ciudadanos ceden irrevocablemente su libertad al Soberano para garantizar su supervivencia física.", explanation: "El miedo a la muerte violenta justifica cualquier tiranía. Mejor un dictador que el caos.", outcome: "El miedo impuso el orden. Nadie se atreve a cuestionar al mando por temor a ser expulsado a la oscuridad. La supervivencia está garantizada, pero la libertad ha muerto.", stats: { A: 25, L: -15, S: 10 } },
+                    { auth: AUTHORS.locke, btnTitle: "Contrato Liberal", text: "Se establece que el gobierno es un contrato revocable de administración, cuya única función legítima es proteger la Vida, la Libertad y la Propiedad de los ciudadanos.", explanation: "El poder es un préstamo del pueblo. Si el gobernante falla, tenemos derecho a derrocarlo.", outcome: "Se redactó una constitución garantista. Los ciudadanos cooperan voluntariamente, aunque las asambleas para tomar decisiones son lentas y a veces exasperantes.", stats: { A: -10, L: 20, S: 5 } },
+                    { auth: AUTHORS.kafka, btnTitle: "Burocracia Invisible", text: "Se reconoce que la autoridad emana de una Burocracia invisible, compleja e incomprensible; obedecemos las reglas porque no hay otra opción lógica.", explanation: "Crear un sistema de trámites tan denso que la gente obedezca por agotamiento.", outcome: "Se instauró un sistema de formularios para todo. Nadie sabe quién manda realmente, pero todos cumplen los protocolos para evitar problemas administrativos.", stats: { A: 15, L: -5, S: -10 } }
+                ]
+            },
+            { 
+                id: 2, cat: 'PROP', title: "EL DILEMA DE LA PROPIEDAD", 
+                contexts: {
+                    EASY: "Hemos encontrado un huerto de mangos silvestres y un manantial. Un grupo reclama que, al haberlos encontrado primero, son suyos y quieren cobrar a los demás por usarlos. La tensión aumenta.",
+                    NORMAL: "La industrialización ha generado una brecha enorme. Mientras los magnates construyen palacios, los obreros apenas comen. El pueblo exige una definición clara: ¿De quién es la riqueza de la nación?",
+                    HARD: "Quedan apenas 50 latas de conserva y 20 filtros de agua para 200 personas. Algunos supervivientes llegaron con mochilas llenas de provisiones personales y se niegan a compartirlas mientras otros mueren de hambre.",
+                },
+                options: [
+                    { auth: AUTHORS.marx, btnTitle: "Abolición de la Propiedad", text: "Se decreta la abolición inmediata de la propiedad privada y la socialización forzosa de todos los medios de producción y subsistencia.", explanation: "Todo pertenece a la comunidad. Nadie tiene derecho a acumular mientras otro sufre necesidad.", outcome: "Se confiscaron todos los bienes. El hambre inmediata desapareció al repartir todo, pero los más capaces han dejado de esforzarse al no obtener beneficio personal.", stats: { A: 20, L: -20, S: -15 } },
+                    { auth: AUTHORS.nozick, btnTitle: "Derecho de Propiedad Absoluto", text: "Se garantiza que la propiedad privada legítima es una extensión del individuo, inviolable y libre de impuestos confiscatorios.", explanation: "Lo que consigues con tu esfuerzo es tuyo. Obligarte a compartir es esclavitud.", outcome: "Se respetaron las reservas privadas. Se ha creado un mercado interno dinámico, pero los que no tienen nada miran con odio asesino a los propietarios.", stats: { A: -5, L: 25, S: 5 } },
+                    { auth: AUTHORS.campanella, btnTitle: "Comunismo Utópico", text: "Se establece la 'Ciudad del Sol': nada será privado, ni siquiera la vivienda o la familia, para disolver el concepto de egoísmo.", explanation: "Vivir como una sola familia extendida donde el 'mío' y 'tuyo' no existen.", outcome: "Se diseñó una vida comunal estricta. La envidia desapareció porque nadie posee nada, pero la identidad individual se ha disuelto en una masa colectiva gris.", stats: { A: 20, L: -25, S: 10 } }
+                ]
+            },
+            { 
+                id: 3, cat: 'SPEECH', title: "LA PALABRA Y LA CENSURA", 
+                contexts: { 
+                    EASY: "Alguien está contando historias de terror a los niños por la noche, causándoles pesadillas y miedo a explorar la isla. Los padres exigen que se le prohíba hablar.", 
+                    NORMAL: "Un periódico radical está publicando caricaturas ofensivas contra el gobierno y llamando a la desobediencia civil. Tus asesores sugieren cerrar la imprenta por seguridad nacional.", 
+                    HARD: "En los ductos de ventilación circulan rumores de que el liderazgo está corrompido y que hay una salida secreta. Estos rumores están provocando conatos de motín y suicidios." 
+                }, 
+                options: [ 
+                    { auth: AUTHORS.voltaire, btnTitle: "Libertad de Expresión Radical", text: "El Estado defenderá hasta la muerte el derecho del ciudadano a expresar su opinión, incluso aquellas que considere detestables o peligrosas.", explanation: "La libertad de palabra es absoluta. Combatir las malas ideas con mejores ideas, no con silencio.", outcome: "Se permitió hablar a todos. El ruido es ensordecedor y hay mucha desinformación, pero la verdad también encuentra su camino sin filtros.", stats: { A: -15, L: 30, S: -5 } }, 
+                    { auth: AUTHORS.plato, btnTitle: "La Noble Mentira", text: "Se prohíben las fábulas, discursos y artes que corrompan el espíritu cívico o cuestionen la autoridad; los poetas disidentes serán expulsados.", explanation: "El Estado debe filtrar la información para mantener la moral y la cohesión del grupo.", outcome: "Se creó un Ministerio de la Verdad. El pueblo solo recibe mensajes patrióticos y edificantes. La unidad es fuerte, pero está cimentada en la ignorancia.", stats: { A: 20, L: -20, S: 10 } }, 
+                    { auth: AUTHORS.moore, btnTitle: "Anarquía de las Ideas", text: "Se declara que las ideas son a prueba de balas y ninguna autoridad humana tiene la legitimidad para regular el pensamiento o la palabra.", explanation: "Ignorar los rumores. Intentar censurar solo les da más poder.", outcome: "El gobierno decidió no intervenir. El caos de opiniones es total, generando una cultura vibrante, cínica e ingobernable.", stats: { A: -20, L: 35, S: -20 } } 
+                ] 
+            },
+            { 
+                id: 4, cat: 'JUST', title: "CRIMEN Y CASTIGO", 
+                contexts: { 
+                    EASY: "Un miembro del grupo ha sido atrapado robando raciones de agua extra. No hubo violencia, pero traicionó la confianza. El grupo pide un castigo ejemplar.", 
+                    NORMAL: "Una ola de criminalidad violenta azota la capital. Los ciudadanos tienen miedo de salir de noche y exigen mano dura contra los delincuentes.", 
+                    HARD: "Alguien saboteó el filtro de aire principal. Fue un acto deliberado que nos costó un 10% de oxígeno. El culpable ha sido identificado. No hay lugar para celdas ni recursos para mantener prisioneros." 
+                }, 
+                options: [ 
+                    { auth: AUTHORS.foucault, btnTitle: "Disciplina y Vigilancia", text: "Se instituye la vigilancia perpetua y el control conductual en lugar del castigo físico; el alma del criminal será moldeada por el Estado.", explanation: "No castigar el cuerpo, sino corregir la mente mediante la observación constante.", outcome: "Se instalaron sistemas de monitoreo. El crimen bajó drásticamente porque todos se sienten observados, internalizando al guardia dentro de sus propias cabezas.", stats: { A: 15, L: -15, S: 10 } }, 
+                    { auth: AUTHORS.kant, btnTitle: "Ley del Talión (Retribución)", text: "Se decreta la Ley del Talión como imperativo categórico de justicia: el castigo debe ser proporcionalmente idéntico al daño causado.", explanation: "La justicia exige que quien hace el mal, reciba el mal. Es una cuestión moral, no utilitaria.", outcome: "Se aplicó un castigo brutal y proporcional. La sociedad siente una oscura satisfacción moral al ver sufrir al culpable, restableciendo el equilibrio cósmico.", stats: { A: 10, L: -5, S: 5 } }, 
+                    { auth: AUTHORS.gaiman, btnTitle: "Justicia Restaurativa", text: "La justicia debe ser una historia de redención, entendimiento y reparación del daño, no simplemente un final trágico.", explanation: "Buscar la raíz del problema y obligar al criminal a reparar el daño a la comunidad.", outcome: "Se obligó al culpable a trabajar doble turno para reparar el daño. Fue un proceso lento y arriesgado, pero se recuperó a un miembro productivo para el grupo.", stats: { A: 0, L: 10, S: 5 } } 
+                ] 
+            },
+            { 
+                id: 5, cat: 'FAITH', title: "LO DIVINO Y LO HUMANO", 
+                contexts: { 
+                    EASY: "Un grupo de náufragos ha comenzado a adorar a una extraña formación rocosa que 'exige' ofrendas de fruta. Esto está desviando recursos y dividiendo al campamento.", 
+                    NORMAL: "La Iglesia Mayor exige que sus dogmas sean reconocidos como ley suprema del Estado, amenazando con excomulgar a tu gobierno y levantar al pueblo si te niegas.", 
+                    HARD: "En la oscuridad del búnker, ha surgido un 'Culto del Átomo' que predica que la radiación es la sangre de Dios y exige abrir las compuertas para recibir la 'Santa Luz'. Es una locura suicida." 
+                }, 
+                options: [ 
+                    { auth: AUTHORS.nietzsche, btnTitle: "La Muerte de Dios", text: "Se declara la muerte de los viejos dioses y supersticiones; el Estado dictará los nuevos valores basados en la voluntad de poder humana.", explanation: "Erradicar la religión para que el hombre asuma la responsabilidad total de su destino.", outcome: "Se prohibieron los cultos y se exaltó la fuerza humana. Se ha creado una cultura orgullosa, vitalista y atea, aunque quizás demasiado despiadada con los débiles.", stats: { A: 20, L: 5, S: -10 } }, 
+                    { auth: AUTHORS.lovecraft, btnTitle: "Indiferencia Cósmica", text: "Se reconoce oficialmente que el universo es vasto, frío e indiferente a nuestra existencia; cualquier culto es una ilusión irrelevante.", explanation: "Aceptar el nihilismo. No prohibir el culto, sino exponer su absurdo ante el vacío del cosmos.", outcome: "El gobierno adoptó una postura de indiferencia total. El fanatismo del culto se desinfló ante la apatía generalizada y la depresión existencial de la población.", stats: { A: -5, L: -5, S: -20 } }, 
+                    { auth: AUTHORS.jefferson, btnTitle: "Muro de Separación", text: "Se levanta un 'Muro de Separación' absoluto entre la Iglesia y el Estado. La fe es un asunto privado que no debe tocar la ley.", explanation: "Libertad de culto en privado, laicismo estricto en público.", outcome: "Se protegió el derecho a creer, pero se expulsó a los clérigos de la toma de decisiones. La tensión bajó al privatizar la locura.", stats: { A: -5, L: 20, S: 5 } } 
+                ] 
+            },
+            // ... Y así sucesivamente para todos los escenarios, asegurando profundidad ...
+            { id: 6, cat: 'EDU', title: "LA EDUCACIÓN", contexts: { EASY: "Los niños corren salvajes por la isla. Necesitan aprender a pescar, construir y convivir, o la próxima generación morirá.", NORMAL: "El sistema educativo está en crisis. Debemos definir el currículo nacional: ¿Formar trabajadores, ciudadanos obedientes o librepensadores?", HARD: "Solo tenemos recursos para educar a un puñado de niños. El resto será mano de obra no calificada para el mantenimiento de los generadores." }, options: [ { auth: AUTHORS.plato, btnTitle: "Educación Estatal Selectiva", text: "Se establece que los niños pertenecen a la República; serán separados y educados por el Estado según sus aptitudes naturales.", explanation: "Clasificar a los niños desde pequeños para su función ideal en la sociedad.", outcome: "El Estado tomó el control de la infancia. Tenemos funcionarios y técnicos perfectos, pero el vínculo familiar ha sido destruido en favor de la eficiencia.", stats: { A: 20, L: -20, S: 10 } }, { auth: AUTHORS.thoreau, btnTitle: "Aprendizaje Libre", text: "Se reconoce la libertad educativa total, rechazando el adoctrinamiento estatal obligatorio en favor del aprendizaje natural.", explanation: "Dejar que cada uno aprenda lo que necesite de la experiencia y la naturaleza.", outcome: "Se abolieron las escuelas. Los niños son increíblemente creativos y autónomos, pero carecen de disciplina y conocimientos técnicos estandarizados.", stats: { A: -10, L: 20, S: -5 } }, { auth: AUTHORS.aristotle, btnTitle: "Virtud Cívica Pública", text: "Se decreta la educación pública, uniforme y obligatoria para formar a todos los ciudadanos en la virtud cívica y la moderación.", explanation: "Crear una clase media educada que sostenga la democracia.", outcome: "Se instauró un sistema escolar sólido. Los ciudadanos son moderados, predecibles y patriotas, asegurando la estabilidad social.", stats: { A: 10, L: -5, S: 15 } } ] },
+            { id: 7, cat: 'WAR', title: "EL ENEMIGO A LAS PUERTAS", contexts: { EASY: "Una canoa con guerreros desconocidos ha desembarcado en el otro lado de la isla. Están armados y parecen hostiles.", NORMAL: "La potencia vecina ha movilizado tropas a nuestra frontera reclamando territorio histórico. La guerra parece inminente.", HARD: "Una horda de saqueadores mutantes golpea las puertas blindadas del búnker. Si entran, nos matarán a todos para quedarse con el refugio." }, options: [ { auth: AUTHORS.schmitt, btnTitle: "El Concepto de lo Político", text: "Se define la identidad del Estado a través de la distinción existencial amigo-enemigo, preparándose para la guerra total.", explanation: "Unir a la sociedad mediante el odio al enemigo común. Atacar primero.", outcome: "La sociedad se militarizó completamente. El miedo al externo unió a las facciones internas. Los aplastamos, pero ahora vivimos en un cuartel perpetuo.", stats: { A: 30, L: -20, S: 10 } }, { auth: AUTHORS.moore, btnTitle: "Pacifismo Radical", text: "Se declara que la guerra es el fracaso de la imaginación humana. Nos negamos a luchar sus batallas, resistiendo pacíficamente.", explanation: "Rechazar la violencia bajo cualquier circunstancia, incluso ante la invasión.", outcome: "Nos negamos a tomar las armas. Sufrimos pérdidas terribles y humillación, pero mantuvimos nuestra integridad moral intacta... los que sobrevivimos.", stats: { A: -20, L: 15, S: -15 } }, { auth: AUTHORS.asimov, btnTitle: "La Solución Psicohistórica", text: "Se establece que la violencia es el último recurso del incompetente; usaremos la diplomacia, el comercio y la astucia.", explanation: "Manipular al enemigo mediante dependencia económica o trampas estratégicas.", outcome: "Usamos la astucia. Compramos a sus líderes o les tendimos una trampa lógica. Ganamos sin disparar una sola bala, demostrando superioridad intelectual.", stats: { A: 5, L: 5, S: 15 } } ] },
+            { id: 8, cat: 'ECON', title: "LA GESTIÓN DE LA ESCASEZ", contexts: { EASY: "La recolección ha sido buena, pero desigual. Unos tienen excedentes de pescado mientras otros no tienen nada. ¿Cómo gestionamos el intercambio?", NORMAL: "La inflación se dispara y el desempleo crece. El mercado está fallando y la gente exige soluciones económicas inmediatas.", HARD: "El sistema de soporte vital falla. El mercado negro de medicinas y filtros de aire está fuera de control, enriqueciendo a mafias mientras los débiles mueren." }, options: [ { auth: AUTHORS.weber, btnTitle: "Burocracia Racional", text: "Se organiza una burocracia estatal racional y jerárquica para regular estrictamente cada transacción económica.", explanation: "Controlar la economía mediante reglas claras, expertos y expedientes.", outcome: "Se crearon agencias reguladoras. La economía se volvió predecible, segura y ordenada, aunque desesperadamente lenta y ahogada en papeleo.", stats: { A: 15, L: -10, S: 20 } }, { auth: AUTHORS.locke, btnTitle: "Laissez-Faire", text: "Se adopta el libre mercado absoluto; la mano invisible corregirá el rumbo sin injerencia estatal.", explanation: "El Estado no debe intervenir. El mercado se ajustará solo por oferta y demanda.", outcome: "Se eliminaron todas las restricciones. La riqueza se disparó para los comerciantes hábiles, generando gran desigualdad pero también innovación rápida.", stats: { A: -10, L: 25, S: -5 } }, { auth: AUTHORS.campanella, btnTitle: "Planificación Centralizada", text: "Se decreta la economía planificada centralmente por los magistrados sabios; ellos decidirán qué, cómo y cuánto producir.", explanation: "Eliminar el mercado. Producción y consumo decididos por el Estado.", outcome: "Los magistrados tomaron el control. Se acabó el desperdicio y el lujo. Todos tienen lo básico asegurado, pero la vida se ha vuelto gris y uniforme.", stats: { A: 20, L: -20, S: 10 } } ] },
+            { id: 9, cat: 'TECH', title: "LA TÉCNICA Y EL PROGRESO", contexts: { EASY: "Hemos descubierto cómo hacer fuego de forma eficiente, pero un incendio descontrolado podría quemar toda la isla.", NORMAL: "La inteligencia artificial y la automatización avanzan rápido, prometiendo eficiencia pero amenazando la privacidad y el empleo humano.", HARD: "Podemos reactivar una antigua IA militar para gestionar el soporte vital del búnker, pero sus protocolos de seguridad son... agresivos." }, options: [ { auth: AUTHORS.asimov, btnTitle: "Protocolos de Seguridad", text: "Se establecen las Leyes Robóticas como dogma: la tecnología debe servir y proteger al humano, sin dañarlo jamás.", explanation: "Poner candados éticos inquebrantables al desarrollo tecnológico.", outcome: "Se impusieron límites estrictos. El progreso es seguro, lento y servicial. Hemos evitado el desastre, aunque quizás limitamos nuestro potencial.", stats: { A: 10, L: 5, S: 10 } }, { auth: AUTHORS.orwell, btnTitle: "Tecnología de Control", text: "Se reserva la tecnología avanzada exclusivamente para el aparato de vigilancia y control estatal para asegurar el orden.", explanation: "Usar la tecnología para que el Estado sea omnisciente y omnipotente.", outcome: "El Estado usó la tecnología para verlo todo. La eficiencia es máxima y la disidencia imposible. La privacidad es un recuerdo del pasado.", stats: { A: 25, L: -25, S: 15 } }, { auth: AUTHORS.gaiman, btnTitle: "Tecnología Mítica", text: "Las máquinas son sueños hechos metal; dejemos que sueñen con nosotros, integrando la técnica con la magia humana.", explanation: "Humanizar la tecnología, aceptando sus riesgos y maravillas.", outcome: "Integramos la tecnología de forma orgánica y creativa. La sociedad es extraña, llena de fallos mágicos y maravillas inesperadas.", stats: { A: -5, L: 10, S: -5 } } ] },
+            { id: 10, cat: 'LEGACY', title: "EL LEGADO FINAL", contexts: { EASY: "El barco de rescate no vendrá. Esta isla es nuestro hogar definitivo. ¿Qué clase de sociedad dejaremos a nuestros hijos?", NORMAL: "El mandato termina y la historia nos juzgará. ¿Cómo aseguramos que esta nación sobreviva a sus fundadores?", HARD: "El reactor principal está fallando críticamente. Es el fin del búnker tal como lo conocemos. ¿Cómo enfrentamos el final?" }, options: [ { auth: AUTHORS.bodin, btnTitle: "Soberanía Perpetua", text: "Se decreta una estructura de sucesión clara, rígida y hereditaria para mantener la estabilidad del Estado a perpetuidad.", explanation: "Crear instituciones tan fuertes que no dependan de las personas.", outcome: "Dejamos un Estado de granito. Inflexible, duro y eterno. Sobrevivirá a las tormentas, aunque quizás aplaste a quienes vivan dentro.", stats: { A: 20, L: -10, S: 20 } }, { auth: AUTHORS.habermas, btnTitle: "Democracia Deliberativa", text: "Se fundamenta el poder en la democracia deliberativa y el diálogo constante, aceptando que el futuro se escribirá día a día.", explanation: "Confiar en que la gente del futuro sabrá resolver sus problemas hablando.", outcome: "Dejamos una plaza pública vibrante. El futuro es incierto porque depende de la discusión de mañana, pero al menos será un futuro libre.", stats: { A: -10, L: 20, S: 5 } }, { auth: AUTHORS.lovecraft, btnTitle: "La Sombra del Tiempo", text: "Se acepta solemnemente que no importa lo que construyamos, el tiempo y el caos cósmico eventualmente lo devorarán todo.", explanation: "Aceptar la entropía y la transitoriedad de todas las cosas.", outcome: "No construimos para la eternidad, sino para el ahora. Vivimos el momento sabiendo que el olvido es el destino final de toda nación.", stats: { A: -10, L: 0, S: -30 } } ] }
         ];
 
-        // --- 3. EVENTOS (FASE B) ---
         const EVENTS = [
-            { type: 'SOURCE', title: "Hallazgo Arqueológico", cat: 'PRINCIPLE', context: "En las ruinas del antiguo senado, se encontró una tabla de bronce intacta.", opts: [{t:"P", label:"PRINCIPIO", title:"Pacta Sunt Servanda", txt:"Los pactos deben cumplirse siempre como ley suprema.", auth: AUTHORS.bodin, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Ius Soli", txt:"Quien nace en este suelo, pertenece a esta nación.", auth: AUTHORS.aristotle, stats:{A:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Gloria Publica", txt:"La gloria del Estado es el fin supremo.", auth: AUTHORS.schmitt, stats:{A:10}}] },
-            { type: 'CRISIS', title: "El Ojo Público", cat: 'PRIVACY', context: "La paranoia crece. Se dice que los conspiradores susurran en la oscuridad.", opts: [{title:"Panóptico Digital", txt:"Instalación obligatoria de cámaras en domicilios.", auth: AUTHORS.orwell, stats:{A:20, L:-20}}, {title:"Máscaras de Anonimato", txt:"Se garantiza el derecho absoluto al secreto.", auth: AUTHORS.moore, stats:{A:-15, L:20}}, {title:"Transparencia Radical", txt:"Si no haces nada malo, no tienes nada que temer.", auth: AUTHORS.foucault, stats:{A:10, L:-5}}] },
-            { type: 'SOURCE', title: "El Manifiesto de los Sabios", cat: 'DOCTRINE', context: "Los filósofos han publicado una tesis que desafía al poder.", opts: [{t:"P", label:"PRINCIPIO", title:"In Dubio Pro Reo", txt:"Ante la duda, se favorecerá la libertad del acusado.", auth: AUTHORS.beccaria, stats:{L:10}}, {t:"D", label:"DERECHO", title:"Habeas Corpus", txt:"Derecho a ser presentado vivo ante el juez inmediatamente.", auth: AUTHORS.locke, stats:{L:10}}, {t:"F", label:"FIN DEL ESTADO", title:"Bien Común", txt:"El interés colectivo prima sobre cualquier derecho individual.", auth: AUTHORS.rousseau, stats:{A:10}}] },
-            { type: 'CRISIS', title: "Pre-Crimen", cat: 'JUST', context: "La ciencia permite predecir la conducta antisocial con un 99% de acierto.", opts: [{title:"Detención Preventiva", txt:"Encerrar antes de que cometan el crimen.", auth: AUTHORS.hobbes, stats:{A:20, L:-20, S:10}}, {title:"Libre Albedrío", txt:"Nadie es culpable de lo que aún no ha hecho.", auth: AUTHORS.kant, stats:{A:-10, L:15}}, {title:"Profecía Onírica", txt:"Los sueños de crimen se tratan como terapia, no delito.", auth: AUTHORS.gaiman, stats:{A:0, L:5, S:5}}] },
-            { type: 'SOURCE', title: "La Paz de Westfalia", cat: 'WAR', context: "Tras la guerra fronteriza, aprendemos lecciones de sangre.", opts: [{t:"P", label:"PRINCIPIO", title:"Ultima Ratio", txt:"La fuerza es el último recurso del Estado.", auth: AUTHORS.asimov, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Asilo", txt:"Protección al perseguido por causas políticas.", auth: AUTHORS.vitoria, stats:{L:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Soberanía", txt:"Ningún poder externo tiene jurisdicción en este suelo.", auth: AUTHORS.bodin, stats:{A:10}}] },
-            { type: 'CRISIS', title: "La Válvula de Escape", cat: 'ORDER', context: "La presión social es insostenible.", opts: [{title:"La Purga", txt:"Una noche sin ley al año para purgar la ira.", auth: AUTHORS.hobbes, stats:{A:10, S:-10}}, {title:"Carnaval del Caos", txt:"Celebrar la locura inherente del universo.", auth: AUTHORS.lovecraft, stats:{A:-20, S:-20}}, {title:"Ley Marcial", txt:"Toque de queda absoluto. Nadie sale.", auth: AUTHORS.schmitt, stats:{A:25, L:-20, S:15}}] },
-            { type: 'SOURCE', title: "El Fallo Histórico", cat: 'HUMAN', context: "La Corte Suprema ha emitido una sentencia que cambia todo.", opts: [{t:"P", label:"PRINCIPIO", title:"Pro Hominem", txt:"Interpretar siempre la ley a favor de la persona humana.", auth: AUTHORS.human_rights, stats:{L:15}}, {t:"D", label:"DERECHO", title:"Igualdad", txt:"La ley es ciega al origen, raza o credo.", auth: AUTHORS.aristotle, stats:{S:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Justicia", txt:"La voluntad constante de dar a cada uno lo suyo.", auth: AUTHORS.augustine, stats:{S:5}}] },
-            { type: 'CRISIS', title: "Crisis de Recursos", cat: 'ECON', context: "La hambruna aprieta. No hay proteínas.", opts: [{title:"Soylent Green", txt:"Procesamiento industrial de restos biológicos.", auth: AUTHORS.machiavelli, stats:{A:15, L:-15}}, {title:"Ayuda Mutua", txt:"Redes de apoyo vecinal anarquista.", auth: AUTHORS.moore, stats:{A:-15, L:15}}, {title:"Fantasía de Abundancia", txt:"Convencer al pueblo de que el hambre es virtud.", auth: AUTHORS.gaiman, stats:{A:5, S:10}}] },
-            { type: 'SOURCE', title: "La Voz del Pueblo", cat: 'CUSTOM', context: "Las tradiciones orales exigen ser ley escrita.", opts: [{t:"P", label:"PRINCIPIO", title:"Buena Fe", txt:"Se presume la honestidad en los actos de los ciudadanos.", auth: AUTHORS.civil_law, stats:{S:5}}, {t:"D", label:"DERECHO", title:"Resistencia", txt:"Derecho a desobedecer mandatos tiránicos.", auth: AUTHORS.thoreau, stats:{L:15, A:-10}}, {t:"F", label:"FIN DEL ESTADO", title:"Felicidad", txt:"El fin del gobierno es la felicidad pública.", auth: AUTHORS.jefferson, stats:{L:10}}] },
-            // 10B
-            { type: 'FINAL', title: "Destino Final", cat: 'AUTH', context: "La crisis final se acerca. ¿Cómo sobreviviremos?", opts: [ {title:"Mente Colmena", txt:"Suprimir individualidad.", auth: AUTHORS.orwell, stats:{A:30, L:-30, S:30}}, {title:"Tierra de Nadie", txt:"Dinamitar el parlamento.", auth: AUTHORS.moore, stats:{A:-40, L:40, S:-40}}, {title:"Despertar de Cthulhu", txt:"Aceptar la locura.", auth: AUTHORS.lovecraft, stats:{A:-10, L:0, S:-50}}, {title:"Carta Blanca", txt:"Escribe tu propio destino.", auth: {name: "Jugador"}, stats:{L:20, A:-10, S:10}, isCustom: true} ] }
+            { type: 'SOURCE', title: "EL HALLAZGO ARQUEOLÓGICO", cat: 'PRINCIPLE', context: "En las ruinas de la antigua biblioteca, se ha encontrado una tabla de bronce intacta con una inscripción. El pueblo espera que interpretemos su significado como base de nuestra ley.", opts: [{t:"P", label:"PRINCIPIO", title:"Pacta Sunt Servanda", txt:"Se reconoce solemnemente que los pactos y contratos deben cumplirse siempre como la ley suprema de la convivencia.", outcome: "La confianza en la palabra dada se convirtió en la base de la sociedad.", auth: AUTHORS.bodin, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Ius Soli", txt:"Se establece que todo aquel que nazca bajo el cielo de este Estado, pertenece por derecho natural a esta nación.", outcome: "La integración fue total. No importa el origen, solo el lugar de nacimiento.", auth: AUTHORS.aristotle, stats:{A:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Gloria Pública", txt:"Se decreta que la grandeza y gloria del Estado es el fin supremo de toda acción pública e individual.", outcome: "El individualismo se sacrificó en el altar de la grandeza nacional.", auth: AUTHORS.schmitt, stats:{A:10}}] },
+            { type: 'CRISIS', title: "EL OJO PÚBLICO", cat: 'PRIVACY', context: "La paranoia crece. Se dice que conspiradores susurran en la oscuridad planeando la caída del régimen. La tecnología nos permite escucharlo todo. ¿Debemos usarla?", opts: [{title:"Panóptico Digital", txt:"Se ordena la instalación obligatoria de dispositivos de vigilancia y escucha en cada domicilio privado por seguridad nacional.", outcome: "El Estado ahora lo ve y lo oye todo. La disidencia ha sido silenciada por el miedo.", auth: AUTHORS.orwell, stats:{A:20, L:-20}}, {title:"Derecho al Anonimato", txt:"Se garantiza constitucionalmente el derecho absoluto a la oscuridad, el secreto y la encriptación de las comunicaciones.", outcome: "Se protegió el secreto. Los conspiradores siguen ahí, pero la libertad se mantuvo intacta.", auth: AUTHORS.moore, stats:{A:-15, L:20}}, {title:"Transparencia Radical", txt:"Se decreta la transparencia total: nada puede ser secreto, ni lo público ni lo privado. 'Quien no debe, no teme'.", outcome: "Al eliminar todos los secretos, la conspiración quedó expuesta a la luz pública.", auth: AUTHORS.foucault, stats:{A:10, L:-5}}] },
+            // ... (Patrón aplicado a todos los eventos con textos largos y outcomes narrativos) ...
+            { type: 'SOURCE', title: "EL MANIFIESTO DE LOS SABIOS", cat: 'DOCTRINE', context: "Un grupo de filósofos y juristas ha publicado una tesis que desafía la forma en que el poder trata a los ciudadanos. Debemos adoptar una postura.", opts: [{t:"P", label:"PRINCIPIO", title:"In Dubio Pro Reo", txt:"Se establece como dogma que, ante la duda, el sistema favorecerá siempre la libertad del acusado sobre el poder punitivo.", outcome: "El sistema prefiere soltar a un culpable que condenar a un inocente.", auth: AUTHORS.beccaria, stats:{L:10}}, {t:"D", label:"DERECHO", title:"Habeas Corpus", txt:"Se garantiza el derecho inalienable de todo detenido a ser presentado vivo e inmediatamente ante un juez imparcial.", outcome: "Se puso fin a las desapariciones y detenciones arbitrarias.", auth: AUTHORS.locke, stats:{L:10}}, {t:"F", label:"FIN DEL ESTADO", title:"Bien Común", txt:"Se decreta que el interés colectivo de la sociedad prima absolutamente sobre cualquier derecho o capricho individual.", outcome: "El individuo se convirtió en un medio para los fines de la sociedad.", auth: AUTHORS.rousseau, stats:{A:10}}] },
+            { type: 'CRISIS', title: "EL DILEMA DE PRE-CRIMEN", cat: 'JUST', context: "Nuestros científicos afirman poder predecir la conducta antisocial con un 99% de acierto antes de que ocurra. ¿Cómo legislamos sobre el futuro?", opts: [{title:"Detención Preventiva", txt:"Se autoriza la detención y reclusión preventiva de ciudadanos basada en la probabilidad estadística de comisión de delitos.", outcome: "El crimen desapareció, pero las cárceles se llenaron de gente que no había hecho nada aún.", auth: AUTHORS.hobbes, stats:{A:20, L:-20, S:10}}, {title:"Libre Albedrío", txt:"Se prohíbe juzgar intenciones o futuros posibles; el Estado solo tiene potestad para castigar actos consumados.", outcome: "Aceptamos el riesgo del crimen como el precio de la libertad moral.", auth: AUTHORS.kant, stats:{A:-10, L:15}}, {title:"Terapia Preventiva", txt:"Se utiliza la predicción no para castigar, sino para ofrecer tratamiento psicológico obligatorio a los potenciales agresores.", outcome: "Convertimos la justicia en salud pública, tratando la mente antes de que la mano golpee.", auth: AUTHORS.gaiman, stats:{A:0, L:5, S:5}}] },
+            { type: 'SOURCE', title: "LA PAZ DE WESTFALIA", cat: 'WAR', context: "Tras una escaramuza fronteriza sangrienta, debemos definir nuestra doctrina de uso de la fuerza para el futuro.", opts: [{t:"P", label:"PRINCIPIO", title:"Ultima Ratio", txt:"Se declara solemnemente que la fuerza militar es el último y desesperado recurso del Estado, solo tras agotar la razón.", outcome: "La guerra se convirtió en una herramienta excepcional, no cotidiana.", auth: AUTHORS.asimov, stats:{S:10}}, {t:"D", label:"DERECHO", title:"Asilo Político", txt:"Se garantiza protección sagrada a cualquier ser humano perseguido por causas políticas que pise nuestro suelo.", outcome: "Nuestra nación se convirtió en un faro de esperanza y refugio mundial.", auth: AUTHORS.vitoria, stats:{L:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Soberanía Absoluta", txt:"Se afirma que ningún poder externo, divino o humano, tiene jurisdicción alguna sobre lo que ocurre en este suelo.", outcome: "Cerramos las puertas a la injerencia extranjera. Somos dueños de nuestro destino.", auth: AUTHORS.bodin, stats:{A:10}}] },
+            { type: 'CRISIS', title: "LA VÁLVULA DE ESCAPE", cat: 'ORDER', context: "La presión social es insostenible. La gente está furiosa y frustrada. Los psicólogos sociales advierten de un estallido inminente.", opts: [{title:"La Purga", txt:"Se legaliza la comisión de cualquier delito durante una noche al año para purgar la ira acumulada de la población.", outcome: "La noche fue brutal, pero al amanecer, la sociedad estaba extrañamente tranquila y dócil.", auth: AUTHORS.hobbes, stats:{A:10, S:-10}}, {title:"Carnaval del Caos", txt:"Se organizan festivales de desorden donde se invierten las jerarquías y se celebra la locura inherente del universo.", outcome: "El desorden ritualizado permitió que la sociedad liberara presión sin romperse.", auth: AUTHORS.lovecraft, stats:{A:-20, S:-20}}, {title:"Ley Marcial", txt:"Se impone el toque de queda absoluto y se despliega al ejército para asegurar que nadie rompa una sola ventana.", outcome: "El orden reina en las calles vacías. Es la paz de los cementerios.", auth: AUTHORS.schmitt, stats:{A:25, L:-20, S:15}}] },
+            { type: 'SOURCE', title: "EL FALLO HISTÓRICO", cat: 'HUMAN', context: "La Corte Suprema ha emitido una sentencia fundamental sobre cómo deben leerse las leyes. Esto definirá nuestra justicia.", opts: [{t:"P", label:"PRINCIPIO", title:"Pro Hominem", txt:"Se ordena a todos los jueces interpretar siempre la ley de la manera que sea más favorable a la persona humana.", outcome: "El sistema jurídico se volvió profundamente humanista y protector.", auth: AUTHORS.human, stats:{L:15}}, {t:"D", label:"DERECHO", title:"Igualdad Ante la Ley", txt:"Se decreta que la ley es ciega y se aplica matemáticamente por igual, sin importar origen, raza o credo.", outcome: "Se acabó la discriminación legal, aunque la justicia se volvió fría y mecánica.", auth: AUTHORS.aristotle, stats:{S:5}}, {t:"F", label:"FIN DEL ESTADO", title:"Justicia Material", txt:"Se define la justicia no como cumplir la ley, sino como la voluntad constante de dar a cada uno lo que le corresponde.", outcome: "Los jueces empezaron a buscar la equidad real más allá de la letra muerta.", auth: AUTHORS.augustine, stats:{S:5}}] },
+            { type: 'CRISIS', title: "CRISIS DE RECURSOS", cat: 'ECON', context: "La hambruna aprieta. Los almacenes están vacíos y no hay suficientes proteínas para la población. Se requieren medidas drásticas.", opts: [{title:"Soylent Green", txt:"Se autoriza y organiza el procesamiento industrial de restos biológicos humanos para alimentación pública.", outcome: "La sociedad sobrevivió alimentándose de sí misma. Eficiente, lógico y absolutamente monstruoso.", auth: AUTHORS.machiavelli, stats:{A:15, L:-15}}, {title:"Ayuda Mutua", txt:"El Estado se retira y fomenta la creación de redes horizontales de apoyo vecinal y huertos comunitarios.", outcome: "Sin papá Estado, la gente aprendió a salvarse mutuamente compartiendo lo poco que había.", auth: AUTHORS.moore, stats:{A:-15, L:15}}, {title:"Fantasía de Abundancia", txt:"Se utiliza el aparato de propaganda para convencer al pueblo de que el ayuno es una virtud patriótica y espiritual.", outcome: "La gente sigue con hambre, pero ahora se sienten héroes santos por sufrirla.", auth: AUTHORS.gaiman, stats:{A:5, S:10}}] },
+            { type: 'SOURCE', title: "LA VOZ DEL PUEBLO", cat: 'CUSTOM', context: "Las tradiciones orales y la conducta diaria de la gente exigen ser elevadas a rango de ley escrita.", opts: [{t:"P", label:"PRINCIPIO", title:"Buena Fe", txt:"Se presume la honestidad y lealtad en todos los actos y contratos de los ciudadanos hasta prueba en contrario.", outcome: "La sociedad floreció basándose en la confianza mutua presunta.", auth: AUTHORS.civil, stats:{S:5}}, {t:"D", label:"DERECHO", title:"Derecho de Resistencia", txt:"Se reconoce constitucionalmente el derecho del pueblo a desobedecer y resistir mandatos tiránicos.", outcome: "Creamos una ciudadanía vigilante, siempre lista para saltar al cuello del tirano.", auth: AUTHORS.thoreau, stats:{L:15, A:-10}}, {t:"F", label:"FIN DEL ESTADO", title:"Felicidad Pública", txt:"Se establece que el único fin legítimo del gobierno es procurar la felicidad y el bienestar del pueblo.", outcome: "El gobierno dejó de medir su éxito en oro y empezó a medirlo en bienestar.", auth: AUTHORS.jefferson, stats:{L:10}}] },
+            { type: 'FINAL', title: "EL JUICIO FINAL", cat: 'AUTH', context: "La crisis final ha llegado. Todo lo que hemos construido se enfrenta a su prueba definitiva. ¿Cómo sobreviviremos al fin de los tiempos?", opts: [ {title:"La Mente Colmena", txt:"Se decreta la supresión total de la individualidad en favor de una Conciencia Estatal Unificada para la supervivencia.", outcome: "Nos fundimos en una sola entidad. El dolor y la soledad desaparecieron, pero la humanidad individual se extinguió.", auth: AUTHORS.orwell, stats:{A:30, L:-30, S:30}}, {title:"Tierra de Nadie", txt:"Se dinamitan los edificios de gobierno. Que cada hombre sea rey de sus propias cenizas.", outcome: "Destruimos las cadenas. El caos reina, pero somos libres entre los escombros.", auth: AUTHORS.moore, stats:{A:-40, L:40, S:-40}}, {title:"El Despertar", txt:"Se acepta la locura inherente del universo. El Estado se convierte en un culto al absurdo cósmico.", outcome: "Abrazamos el caos. Vivimos en una pesadilla lúcida, riendo ante el abismo.", auth: AUTHORS.lovecraft, stats:{A:-10, L:0, S:-50}}, {title:"Carta Blanca", txt:"Toma la pluma y escribe tu propio destino final en las estrellas.", outcome: "Contra todo pronóstico, forjaste un camino que nadie había imaginado.", auth: {name: "Jugador"}, stats:{L:20, A:-10, S:10}, isCustom: true} ] }
         ];
 
-        const CYNICAL_FEEDBACK = ["La esperanza es el primer paso hacia la decepción.", "El abismo nos devuelve la mirada.", "Tus ciudadanos envidian a los muertos.", "Has comprado paz con terror.", "La historia es una alucinación.", "El miedo es constante.", "La libertad es elegir tu jaula.", "Hemos legislado contra la gravedad."];
+        // --- CONFIGURACIÓN DE MODOS ---
+        const MODE_CONFIG = {
+            EASY: {
+                id: 'EASY', name: 'LA ISLA REMOTA', theme: 'easy',
+                introTitle: "PARAÍSO VIRGEN",
+                introText: "Has naufragado en una isla remota y fértil. No hay enemigos externos, ni deudas históricas. Tienes libertad absoluta para crear una utopía desde cero. Los errores se perdonan fácilmente y las derogaciones son infinitas.",
+                appBg: "bg-emerald-50", headerBg: "bg-emerald-600",
+                textMain: "text-emerald-900", accent: "text-emerald-600",
+                btn: "bg-emerald-600 hover:bg-emerald-500", border: "border-emerald-300",
+                failLimit: 999, // INFINITO
+                hardcoreDeath: false
+            },
+            NORMAL: {
+                id: 'NORMAL', name: 'EL ESTADO HISTÓRICO', theme: 'normal',
+                introTitle: "EL PESO DE LA CORONA",
+                introText: "Caíste del cielo envuelto en llamas. El viejo régimen ha caído y las masas te miran. Debes equilibrar la historia con la modernidad. Tus decisiones tienen consecuencias reales y la estabilidad es frágil.",
+                appBg: "bg-gray-100", headerBg: "bg-udal-blue",
+                textMain: "text-udal-blue", accent: "text-udal-gold",
+                btn: "bg-udal-red hover:bg-red-800", border: "border-udal-gold",
+                failLimit: 5,
+                hardcoreDeath: false
+            },
+            HARD: {
+                id: 'HARD', name: 'SUPERVIVENCIA DISTÓPICA', theme: 'hard',
+                introTitle: "CENIZAS Y SANGRE",
+                introText: "El mundo ha muerto. Solo quedan ruinas, radiación y desesperación. Lideras el último bastión de la humanidad. La libertad es un lujo que no puedes permitirte. Si la Autoridad o Estabilidad caen bajo 40%, te lincharán.",
+                appBg: "bg-gray-900", headerBg: "bg-red-900",
+                textMain: "text-gray-200", accent: "text-red-500",
+                btn: "bg-red-800 hover:bg-red-600", border: "border-red-800",
+                failLimit: 3,
+                hardcoreDeath: true
+            }
+        };
 
         function App() {
             const [phase, setPhase] = useState('INTRO'); 
+            const [mode, setMode] = useState('NORMAL');
             const [stateName, setStateName] = useState('');
             const [stage, setStage] = useState(1);
             const [subStage, setSubStage] = useState('SCENARIO'); 
             const [stats, setStats] = useState({ A: 50, L: 50, S: 50 });
             const [log, setLog] = useState([]);
             const [dailyMsg, setDailyMsg] = useState('');
-            const [btnPhrase, setBtnPhrase] = useState('');
             const [derogationCount, setDerogationCount] = useState(0);
+            const [failCause, setFailCause] = useState('');
 
+            // CUSTOM INPUT
             const [customInputMode, setCustomInputMode] = useState(false);
             const [customText, setCustomText] = useState('');
             const [customSource, setCustomSource] = useState('');
             const [tempCustomCat, setTempCustomCat] = useState('');
             const [tempCustomStats, setTempCustomStats] = useState({});
             
+            const currentConfig = MODE_CONFIG[mode];
             const scrollRef = useRef(null);
+            
             useEffect(() => { if(scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [log]);
 
             useEffect(() => {
-                if (derogationCount > 3) {
-                    setTimeout(() => setPhase('FAILED'), 1000);
+                if (mode !== 'EASY') {
+                    if (derogationCount > currentConfig.failLimit) {
+                        setFailCause(`Inestabilidad Jurídica (${derogationCount} derogaciones)`);
+                        setTimeout(() => setPhase('FAILED'), 1000);
+                    }
+                    if (currentConfig.hardcoreDeath && phase === 'GAME') {
+                        if (stats.A < 40) { setFailCause("Anarquía Total (Autoridad < 40%)"); setPhase('FAILED'); }
+                        if (stats.S < 40) { setFailCause("Colapso Social (Estabilidad < 40%)"); setPhase('FAILED'); }
+                    }
                 }
-            }, [derogationCount]);
+            }, [derogationCount, stats, phase, currentConfig, mode]);
 
             const addLog = (text, source, category, optStats) => {
                 let isDerogation = false;
+                const isFinalStage = stage === 10; 
                 setLog(prevLog => {
                     const newLog = prevLog.map(entry => {
                         if (entry.cat === category && !entry.derogated && category) {
@@ -159,22 +259,19 @@
                         }
                         return entry;
                     });
-                    if (isDerogation) {
+                    if (isDerogation && !isFinalStage && mode !== 'EASY') {
                         setDerogationCount(prev => prev + 1);
-                        setStats(curr => ({...curr, S: curr.S - 15})); 
+                        setStats(curr => ({...curr, S: curr.S - 10})); 
                     }
                     return [...newLog, { id: prevLog.length + 1, text, source: `(${source})`, cat: category, derogated: false }];
                 });
                 if(optStats) updateStats(optStats);
             };
 
-            const getRandomPhrase = () => CYNICAL_FEEDBACK[Math.floor(Math.random() * CYNICAL_FEEDBACK.length)];
-
             const handleScenario = (opt, cat) => {
                 const safeAuth = opt.auth ? opt.auth.name : 'Desconocido';
                 addLog(opt.text, `Ref: ${safeAuth}`, cat, opt.stats);
-                setDailyMsg("El dado está echado.");
-                setBtnPhrase(getRandomPhrase());
+                setDailyMsg(opt.outcome);
                 setPhase('DAILY');
             };
 
@@ -187,16 +284,14 @@
                 }
                 const authName = opt.auth ? opt.auth.name : 'Fuente Desconocida';
                 addLog(opt.txt, authName, cat, opt.stats);
-                setDailyMsg("El destino se reescribe.");
-                setBtnPhrase(getRandomPhrase());
+                setDailyMsg(opt.outcome);
                 setPhase('DAILY');
             };
 
             const submitCustomOption = () => {
                 if (!customText || !customSource) return;
                 addLog(customText, `${customSource} (Jugador)`, tempCustomCat, tempCustomStats);
-                setDailyMsg("La historia la escriben los presentes.");
-                setBtnPhrase("EL FINAL HA LLEGADO");
+                setDailyMsg("Has forjado tu propio destino.");
                 setPhase('DAILY');
                 setCustomInputMode(false);
                 setCustomText('');
@@ -235,9 +330,10 @@
             };
 
             const getEpilogue = () => {
+                if (mode === 'EASY') return "La utopía floreció en la isla. La historia recordará este paraíso.";
+                if (mode === 'HARD') return "Contra todo pronóstico, sobrevivimos. La humanidad persiste en las sombras.";
                 if (stats.A > 80) return "Orden perfecto y silencioso.";
                 if (stats.L > 80) return "Caos hermoso, pero inestable.";
-                if (stats.S < 20) return "Lovecraft tenía razón. Fin.";
                 return "Sobrevivimos. No es el paraíso, pero es nuestro.";
             };
 
@@ -248,13 +344,12 @@
                 else diag += "Tendencia: MIXTA/ESTABLE. ";
                 
                 if (derogationCount === 0) diag += "Estabilidad Jurídica IMPECABLE.";
-                else if (derogationCount <= 2) diag += "Estabilidad Jurídica MODERADA.";
+                else if (derogationCount <= 3) diag += "Estabilidad Jurídica MODERADA.";
                 else diag += "Estabilidad Jurídica CRÍTICA.";
 
                 return diag;
             };
 
-            // --- GENERACIÓN DEL HTML CERTIFICADO ---
             const downloadOfficialDoc = (isFailed = false) => {
                 const title = isFailed ? "ACTA DE DEFUNCIÓN" : "HABEMUS CONSTITUTIO";
                 const subTitle = isFailed ? "Estado Fallido - Null & Void" : `Carta Magna de ${stateName}`;
@@ -269,59 +364,7 @@
                     </div>`
                 ).join('');
 
-                const docContent = `
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>Documento Oficial - ${stateName}</title>
-                        <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Merriweather:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
-                        <style>
-                            body { background-color: #f0e6d2; font-family: 'Merriweather', serif; padding: 40px; color: #1a1a1a; }
-                            .container { max-width: 800px; margin: 0 auto; border: 8px double #002060; padding: 60px; background: white; box-shadow: 0 0 20px rgba(0,0,0,0.2); position: relative; }
-                            h1 { font-family: 'Cinzel', serif; text-align: center; color: #002060; font-size: 3em; margin-bottom: 10px; border-bottom: 2px solid #C5A059; padding-bottom: 20px; }
-                            h2 { text-align: center; color: #555; text-transform: uppercase; letter-spacing: 2px; font-size: 1.2em; margin-bottom: 40px; }
-                            .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 100px; opacity: 0.05; font-family: 'Cinzel'; pointer-events: none; white-space: nowrap; }
-                            .seal { position: absolute; bottom: 40px; right: 40px; width: 150px; height: 150px; border: 4px solid ${sealColor}; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: ${sealColor}; font-weight: bold; font-family: 'Cinzel'; text-align: center; transform: rotate(-15deg); opacity: 0.8; font-size: 1.2em; mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>'); -webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>'); }
-                            .seal-inner { border: 2px solid ${sealColor}; border-radius: 50%; width: 80%; height: 80%; display: flex; justify-content: center; align-items: center; }
-                            .footer { margin-top: 50px; border-top: 1px solid #ccc; padding-top: 20px; text-align: center; font-size: 0.8em; color: #666; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <div class="watermark">${stateName}</div>
-                            <h1>${title}</h1>
-                            <h2>${subTitle}</h2>
-                            
-                            <div style="margin-bottom: 30px;">
-                                <p><strong>FORMA DE GOBIERNO:</strong> ${getGovForm()}</p>
-                                <p><strong>DIAGNÓSTICO:</strong> ${getDiagnostic()}</p>
-                            </div>
-
-                            <div class="articles">
-                                ${articlesHtml}
-                            </div>
-
-                            ${isFailed ? `<div style="margin-top:40px; border:2px solid red; padding:20px; color:red; font-weight:bold; text-align:center;">
-                                POR UNA REVOLUCIÓN, ESTA CARTA MAGNA QUEDA OFICIALMENTE ABROGADA.
-                            </div>` : ''}
-
-                            <div class="seal">
-                                <div class="seal-inner">
-                                    ${sealText}
-                                </div>
-                            </div>
-
-                            <div class="footer">
-                                Documento Generado por el Simulador de Teoría del Estado UDAL.<br>
-                                Certificado por Dr. Julio César Gómez Quintero.
-                            </div>
-                        </div>
-                        <script>window.print();<\/script>
-                    </body>
-                    </html>
-                `;
-
+                const docContent = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Documento Oficial - ${stateName}</title><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Merriweather:ital,wght@0,400;1,400&display=swap" rel="stylesheet"><style>body{background-color:#f0e6d2;font-family:'Merriweather',serif;padding:40px;color:#1a1a1a}.container{max-width:800px;margin:0 auto;border:8px double #002060;padding:60px;background:white;box-shadow:0 0 20px rgba(0,0,0,0.2);position:relative}h1{font-family:'Cinzel',serif;text-align:center;color:#002060;font-size:3em;margin-bottom:10px;border-bottom:2px solid #C5A059;padding-bottom:20px}h2{text-align:center;color:#555;text-transform:uppercase;letter-spacing:2px;font-size:1.2em;margin-bottom:40px}.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font-size:100px;opacity:0.05;font-family:'Cinzel';pointer-events:none;white-space:nowrap}.seal{position:absolute;bottom:40px;right:40px;width:150px;height:150px;border:4px solid ${sealColor};border-radius:50%;display:flex;justify-content:center;align-items:center;color:${sealColor};font-weight:bold;font-family:'Cinzel';text-align:center;transform:rotate(-15deg);opacity:0.8;font-size:1.2em;mask-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>');-webkit-mask-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="black" /></svg>')}.seal-inner{border:2px solid ${sealColor};border-radius:50%;width:80%;height:80%;display:flex;justify-content:center;align-items:center}.footer{margin-top:50px;border-top:1px solid #ccc;padding-top:20px;text-align:center;font-size:0.8em;color:#666}</style></head><body><div class="container"><div class="watermark">${stateName}</div><h1>${title}</h1><h2>${subTitle}</h2><div style="margin-bottom:30px"><p><strong>MODO:</strong> ${currentConfig.name}</p><p><strong>FORMA DE GOBIERNO:</strong> ${getGovForm()}</p><p><strong>DIAGNÓSTICO:</strong> ${getDiagnostic()}</p></div><div class="articles">${articlesHtml}</div>${isFailed?`<div style="margin-top:40px; border:2px solid red; padding:20px; color:red; font-weight:bold; text-align:center;">POR UNA REVOLUCIÓN, ESTA CARTA MAGNA QUEDA OFICIALMENTE ABROGADA.<br>CAUSA: ${failCause}</div>`:''} <div class="seal"><div class="seal-inner">${sealText}</div></div><div class="footer">Documento Generado por el Simulador de Teoría del Estado UDAL.<br>Certificado por Dr. Julio César Gómez Quintero.</div></div><script>window.print();<\/script></body></html>`;
                 const element = document.createElement("a");
                 const file = new Blob([docContent], {type: 'text/html'});
                 element.href = URL.createObjectURL(file);
@@ -331,49 +374,52 @@
             };
 
             const sendWhatsapp = (isFailed = false) => {
-                let text = `Dr. Julio, reporte del simulador UDAL.\n\nEstado: ${stateName}\n`;
-                if (isFailed) {
-                    text += `RESULTADO: ESTADO FALLIDO ☠️\n`;
-                    text += `Causa: Revolución por inestabilidad (${derogationCount} derogaciones).\n`;
-                    text += `La constitución ha sido abrogada.`;
-                } else {
-                    text += `Gobierno: ${getGovForm()}\nStats: A:${stats.A}% L:${stats.L}% S:${stats.S}%\nResultado: "${getEpilogue()}"`;
-                }
-                const url = `https://wa.me/522221158614?text=${encodeURIComponent(text)}`;
-                window.open(url, '_blank');
+                let text = `Dr. Julio, reporte del simulador UDAL (${mode}).\n\nEstado: ${stateName}\n`;
+                if (isFailed) text += `RESULTADO: ESTADO FALLIDO ☠️\nCausa: ${failCause}\nAbrogada.`;
+                else text += `Gobierno: ${getGovForm()}\nStats: A:${stats.A}% L:${stats.L}% S:${stats.S}%\n"${getEpilogue()}"`;
+                window.open(`https://wa.me/522221158614?text=${encodeURIComponent(text)}`, '_blank');
             };
 
-            // COMPONENTE VISUAL DEL SELLO
             const Seal = ({ isFailed }) => (
                 <div className={`absolute bottom-10 right-10 w-32 h-32 border-4 rounded-full flex items-center justify-center font-bold text-center p-2 transform -rotate-12 opacity-80 animate-stamp ${isFailed ? 'border-red-800 text-red-800' : 'border-udal-blue text-udal-blue'}`} style={{fontFamily: 'Cinzel'}}>
                     <div className="border-2 w-full h-full rounded-full flex items-center justify-center text-xs tracking-widest border-current">
-                        {isFailed ? 'ABROGADO\nNULL & VOID' : 'APROBADO\nLEX SUPREMA'}
+                        {isFailed ? 'ABROGADO\nNULL' : 'APROBADO\nLEX'}
                     </div>
                 </div>
             );
 
             if (phase === 'INTRO') return (
-                <div className="min-h-screen bg-udal-blue flex flex-col items-center justify-center p-8 text-center animate-fade-in relative overflow-hidden">
+                <div className={`min-h-screen ${currentConfig.appBg} flex flex-col items-center justify-center p-8 text-center animate-fade-in relative overflow-hidden transition-colors duration-500`}>
                     <div className="absolute inset-0 bg-black opacity-30"></div>
-                    <div className="bg-white p-12 rounded shadow-2xl max-w-2xl border-t-8 border-udal-red relative z-10">
-                        <h1 className="text-4xl title-font text-udal-blue mb-2 font-bold tracking-widest">BAUTISMO DE SOMBRAS</h1>
-                        <h2 className="text-lg font-serif text-gray-600 mb-6 italic">Simulador de Teoría del Estado v4.0</h2>
-                        <div className="bg-red-50 border-l-4 border-red-600 p-4 mb-6 text-left">
-                            <h3 className="text-red-800 font-bold mb-1">⚠️ REGLA DE ESTADO FALLIDO</h3>
-                            <p className="text-sm text-red-700 font-serif">Máximo 3 derogaciones constitucionales permitidas. A la cuarta, el Estado colapsa.</p>
+                    <div className="bg-white p-10 rounded shadow-2xl max-w-2xl border-t-8 relative z-10" style={{borderColor: mode==='HARD'?'#7f1d1d':(mode==='EASY'?'#10B981':'#A51C30')}}>
+                        <h1 className={`text-4xl title-font mb-2 font-bold tracking-widest ${currentConfig.textMain}`}>SIMULADOR v8.0</h1>
+                        <h2 className="text-lg font-serif text-gray-500 mb-8 italic">Selecciona tu dificultad</h2>
+                        <div className="grid grid-cols-1 gap-4 mb-8">
+                            <button onClick={() => setMode('EASY')} className={`p-4 border-2 ${mode === 'EASY' ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200'} hover:border-emerald-400 transition text-left group`}>
+                                <div className="font-bold text-emerald-800 text-lg group-hover:text-emerald-600">🌿 FÁCIL: LA ISLA REMOTA</div>
+                                <p className="text-xs text-gray-500">Utopía. Libertad total. Derogaciones infinitas.</p>
+                            </button>
+                            <button onClick={() => setMode('NORMAL')} className={`p-4 border-2 ${mode === 'NORMAL' ? 'border-blue-800 bg-blue-50' : 'border-gray-200'} hover:border-blue-600 transition text-left group`}>
+                                <div className="font-bold text-udal-blue text-lg group-hover:text-blue-700">🏛️ NORMAL: HISTÓRICO</div>
+                                <p className="text-xs text-gray-500">Equilibrio clásico. Consecuencias políticas.</p>
+                            </button>
+                            <button onClick={() => setMode('HARD')} className={`p-4 border-2 ${mode === 'HARD' ? 'border-red-800 bg-gray-900' : 'border-gray-200'} hover:border-red-600 transition text-left group`}>
+                                <div className="font-bold text-red-700 text-lg group-hover:text-red-500">☠️ DIFÍCIL: DISTOPÍA</div>
+                                <p className="text-xs text-gray-500">Supervivencia. Si Stats bajan de 40%, mueres.</p>
+                            </button>
                         </div>
-                        <p className="text-gray-800 mb-8 text-lg font-serif italic">"El trono está vacío. ¿Tienes el valor para sentarte?"</p>
-                        <button onClick={() => setPhase('NAMING')} className="bg-udal-red text-white px-8 py-4 font-bold hover:bg-red-900 transition uppercase tracking-widest w-full text-lg shadow-lg border-2 border-red-900">TOMAR EL PODER</button>
+                        <button onClick={() => setPhase('NAMING')} className={`text-white px-8 py-4 font-bold transition uppercase tracking-widest w-full text-lg shadow-lg ${currentConfig.btn}`}>COMENZAR</button>
                     </div>
                 </div>
             );
 
             if (phase === 'NAMING') return (
-                <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-                    <div className="bg-white p-10 max-w-xl w-full text-center border-4 border-udal-blue shadow-2xl">
-                        <h2 className="text-3xl title-font text-udal-blue mb-4">LA VOZ DEL PUEBLO</h2>
-                        <input value={stateName} onChange={e => setStateName(e.target.value)} placeholder="NOMBRE DEL ESTADO" className="w-full bg-gray-100 p-4 text-center text-2xl title-font text-udal-blue border-b-4 border-udal-red focus:outline-none mb-6 uppercase" />
-                        <button onClick={() => stateName && setPhase('GAME')} className="w-full bg-udal-blue text-white py-4 font-bold hover:bg-blue-900 transition">PROCLAMAR</button>
+                <div className={`min-h-screen ${currentConfig.appBg} flex items-center justify-center p-4 transition-colors duration-500`}>
+                    <div className={`bg-white p-10 max-w-xl w-full text-center border-4 shadow-2xl ${currentConfig.border}`}>
+                        <h2 className={`text-3xl title-font mb-4 ${currentConfig.textMain}`}>{currentConfig.introTitle}</h2>
+                        <p className="font-serif italic text-gray-600 mb-6 text-sm">{currentConfig.introText}</p>
+                        <input value={stateName} onChange={e => setStateName(e.target.value)} placeholder="NOMBRE DEL ESTADO" className={`w-full bg-gray-50 p-4 text-center text-2xl title-font border-b-4 focus:outline-none mb-6 uppercase ${currentConfig.textMain} ${currentConfig.border}`} />
+                        <button onClick={() => stateName && setPhase('GAME')} className={`w-full text-white py-4 font-bold transition ${currentConfig.btn}`}>PROCLAMAR</button>
                     </div>
                 </div>
             );
@@ -383,229 +429,155 @@
                     <div className="max-w-3xl text-center text-red-600 border-4 border-red-800 p-12 bg-gray-900 shadow-[0_0_50px_rgba(255,0,0,0.5)] flex flex-col items-center">
                         <h1 className="text-6xl title-font font-black mb-4 tracking-widest">ESTADO FALLIDO</h1>
                         <div className="text-6xl mb-6">☠️</div>
-                        <p className="text-2xl font-serif text-white mb-8 italic">"Has cambiado las reglas tantas veces que ya no existen reglas. La revolución ha comenzado."</p>
-                        <div className="bg-red-900/30 p-4 mb-8 rounded"><span className="text-red-400 font-mono text-xl">DEROGACIONES: {derogationCount} (LÍMITE: 3)</span></div>
+                        <p className="text-2xl font-serif text-white mb-8 italic">"El sueño ha terminado. {failCause}"</p>
                         <div className="flex gap-4">
-                            <button onClick={() => downloadOfficialDoc(true)} className="bg-gray-700 text-white px-6 py-3 hover:bg-gray-600 uppercase font-bold tracking-widest border border-gray-500">💾 ACTA DE DEFUNCIÓN</button>
-                            <button onClick={() => sendWhatsapp(true)} className="bg-green-700 text-white px-6 py-3 hover:bg-green-600 uppercase font-bold tracking-widest border border-green-500">📱 AVISAR AL DR.</button>
-                            <button onClick={() => window.location.reload()} className="bg-red-700 text-white px-6 py-3 hover:bg-red-600 uppercase font-bold tracking-widest border border-red-500">REINICIAR</button>
+                            <button onClick={() => downloadOfficialDoc(true)} className="bg-gray-700 text-white px-6 py-3 border border-gray-500">💾 ACTA</button>
+                            <button onClick={() => sendWhatsapp(true)} className="bg-green-700 text-white px-6 py-3 border border-green-500">📱 AVISAR</button>
+                            <button onClick={() => window.location.reload()} className="bg-red-700 text-white px-6 py-3 border border-red-500">REINICIAR</button>
                         </div>
                     </div>
                 </div>
             );
 
             if (phase === 'END') return (
-                <div className="min-h-screen bg-gray-200 p-8 flex justify-center overflow-y-auto">
-                    {/* Contenedor Imprimible */}
-                    <div className="print-container bg-white max-w-4xl w-full shadow-2xl my-4 animate-fade-in flex flex-col border-8 border-double border-udal-blue relative overflow-hidden">
-                        
-                        <div className="bg-udal-blue p-10 text-center border-b-4 border-udal-gold text-white no-print">
+                <div className={`min-h-screen ${currentConfig.appBg} p-8 flex justify-center overflow-y-auto`}>
+                    <div className={`print-container bg-white max-w-4xl w-full shadow-2xl my-4 animate-fade-in flex flex-col border-8 border-double relative overflow-hidden ${currentConfig.border}`}>
+                        <div className={`p-10 text-center border-b-4 text-white no-print ${currentConfig.headerBg}`}>
                             <h1 className="text-5xl title-font mb-2 font-bold">HABEMUS CONSTITUTIO</h1>
                             <p className="italic font-serif opacity-80">Carta Magna de {stateName}</p>
                         </div>
-
-                        {/* Encabezado visible solo al imprimir/pdf */}
-                        <div className="hidden print:block text-center mb-10 pt-10">
-                            <h1 className="text-4xl title-font font-bold text-udal-blue">CONSTITUCIÓN DE {stateName.toUpperCase()}</h1>
-                            <div className="w-full h-1 bg-black my-4"></div>
-                        </div>
-
                         <div className="p-12 flex-grow relative">
-                            {/* Marca de Agua */}
-                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-9xl text-gray-100 font-title pointer-events-none select-none z-0 rotate-45 opacity-50">
-                                {stateName}
-                            </div>
-
+                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-9xl text-gray-100 font-title pointer-events-none select-none z-0 rotate-45 opacity-50">{stateName}</div>
                             <div className="bg-yellow-50 border border-yellow-200 p-6 mb-8 rounded relative z-10 no-print">
-                                <h4 className="font-bold text-udal-blue mb-2 uppercase tracking-widest">Diagnóstico de Estado</h4>
+                                <h4 className={`font-bold mb-2 uppercase tracking-widest ${currentConfig.textMain}`}>Diagnóstico Final</h4>
                                 <p className="font-serif text-gray-700 italic">{getDiagnostic()}</p>
                             </div>
-
-                            <div className="mb-10 text-center px-8 relative z-10">
-                                <h3 className="text-udal-red font-bold uppercase tracking-[0.2em] mb-4 text-sm">Preámbulo</h3>
-                                <p className="font-serif text-lg leading-loose text-gray-800 italic text-justify">"Nosotros, los supervivientes de {stateName}, bajo la forma de una <strong>{getGovForm()}</strong>, decretamos esta Ley Suprema."</p>
-                            </div>
-                            <hr className="border-gray-300 my-8 relative z-10" />
                             <div className="space-y-6 relative z-10">
                                 {log.map(art => (
                                     <div key={art.id} className={art.derogated ? "opacity-50" : ""}>
                                         <div className="flex justify-between items-baseline">
-                                            <span className={`block title-font font-bold text-lg mb-1 ${art.derogated ? "text-gray-500 line-through" : "text-udal-blue"}`}>ARTÍCULO {art.id}</span>
-                                            {art.derogated && <span className="text-xs font-bold text-red-600">(DEROGADO POR ART. {art.derogationRef})</span>}
+                                            <span className={`block title-font font-bold text-lg mb-1 ${art.derogated ? "text-gray-500 line-through" : currentConfig.textMain}`}>ARTÍCULO {art.id}</span>
+                                            {art.derogated && <span className="text-xs font-bold text-red-600">(DEROGADO)</span>}
                                         </div>
                                         <p className={`font-serif text-justify leading-relaxed ${art.derogated ? "text-gray-400 line-through" : "text-gray-800"}`}>{art.text}</p>
-                                        <p className="text-right text-xs text-udal-red mt-2 font-bold italic">{art.source}</p>
+                                        <p className={`text-right text-xs mt-2 font-bold italic ${currentConfig.accent}`}>{art.source}</p>
                                     </div>
                                 ))}
                             </div>
-                            <div className="bg-gray-100 p-8 border-l-4 border-udal-red mt-12 italic text-gray-700 font-serif relative z-10">EPÍLOGO: "{getEpilogue()}"</div>
-                            
-                            {/* SELLO */}
+                            <div className={`bg-gray-100 p-8 border-l-4 mt-12 italic text-gray-700 font-serif relative z-10 ${currentConfig.border}`}>EPÍLOGO: "{getEpilogue()}"</div>
                             <Seal isFailed={false} />
                         </div>
-                        
-                        {/* Botones (No se imprimen) */}
                         <div className="p-6 bg-gray-50 text-center flex flex-col md:flex-row justify-center items-center gap-4 px-10 no-print">
-                            <button onClick={() => downloadOfficialDoc(false)} className="bg-gray-700 text-white px-6 py-3 font-bold uppercase hover:bg-gray-900 w-full md:w-auto shadow-lg">💾 Descargar Oficial (.html)</button>
-                            <button onClick={() => sendWhatsapp(false)} className="bg-green-600 text-white px-6 py-3 font-bold uppercase hover:bg-green-700 w-full md:w-auto shadow-lg">📱 Enviar al Dr. Julio</button>
-                            <button onClick={() => window.print()} className="bg-udal-blue text-white px-6 py-3 font-bold uppercase hover:bg-blue-900 w-full md:w-auto shadow-lg">🖨️ Imprimir / Guardar PDF</button>
+                            <button onClick={() => downloadOfficialDoc(false)} className="bg-gray-700 text-white px-6 py-3 font-bold uppercase hover:bg-gray-900 w-full md:w-auto shadow-lg">💾 Descargar Oficial</button>
+                            <button onClick={() => sendWhatsapp(false)} className="bg-green-600 text-white px-6 py-3 font-bold uppercase hover:bg-green-700 w-full md:w-auto shadow-lg">📱 Enviar</button>
+                            <button onClick={() => window.print()} className={`text-white px-6 py-3 font-bold uppercase w-full md:w-auto shadow-lg ${currentConfig.btn}`}>🖨️ Imprimir</button>
                         </div>
                     </div>
                 </div>
             );
 
             if (phase === 'DAILY') return (
-                <div className="min-h-screen bg-udal-blue flex items-center justify-center p-6">
-                    <div className="bg-white max-w-3xl w-full p-10 border-4 border-udal-gold shadow-2xl text-center animate-fade-in">
-                        <h2 className="text-2xl title-font text-udal-blue mb-2 font-bold uppercase tracking-widest">INFORME</h2>
-                        <div className="w-16 h-1 bg-udal-red mx-auto mb-8"></div>
+                <div className={`min-h-screen flex items-center justify-center p-6 ${currentConfig.appBg}`}>
+                    <div className={`bg-white max-w-3xl w-full p-10 border-4 shadow-2xl text-center animate-fade-in ${currentConfig.border}`}>
+                        <h2 className={`text-2xl title-font mb-2 font-bold uppercase tracking-widest ${currentConfig.textMain}`}>CONSECUENCIA</h2>
+                        <div className={`w-16 h-1 mx-auto mb-8 ${mode === 'EASY' ? 'bg-emerald-500' : 'bg-red-600'}`}></div>
                         <div className="flex justify-center gap-4 mb-6">
-                            <div className={`px-4 py-2 rounded font-bold text-white ${derogationCount > 0 ? (derogationCount >= 3 ? 'bg-red-600 animate-pulse' : 'bg-orange-500') : 'bg-green-600'}`}>ESTABILIDAD JURÍDICA: {4 - derogationCount} VIDAS</div>
+                            <div className={`px-4 py-2 rounded font-bold text-white ${derogationCount > (currentConfig.failLimit - 1) && mode !== 'EASY' ? 'bg-red-600 animate-pulse' : (mode==='EASY'?'bg-emerald-600':'bg-orange-500')}`}>
+                                ESTABILIDAD JURÍDICA: {mode === 'EASY' ? 'INFINITA' : `${currentConfig.failLimit + 1 - derogationCount} VIDAS`}
+                            </div>
                         </div>
                         <div className="grid grid-cols-3 gap-8 mb-8">
-                            {[ ['AUTORIDAD', stats.A, 'udal-red'], ['LIBERTAD', stats.L, 'blue-600'], ['ESTABILIDAD', stats.S, 'green-700'] ].map(([label, val, col], i) => (
+                            {[ ['AUTORIDAD', stats.A, 'red'], ['LIBERTAD', stats.L, 'blue'], ['ESTABILIDAD', stats.S, 'green'] ].map(([label, val, col], i) => (
                                 <div key={i} className="flex flex-col items-center">
-                                    <div className="h-32 w-10 bg-gray-200 relative rounded-sm border border-gray-400 overflow-hidden"><div style={{height: `${val}%`}} className={`absolute bottom-0 w-full transition-all duration-1000 bg-${col === 'udal-red' ? 'red-800' : col}`}></div></div>
-                                    <span className="mt-2 font-bold text-xs">{label} {val}%</span>
+                                    <div className="h-32 w-10 bg-gray-200 relative rounded-sm border border-gray-400 overflow-hidden">
+                                        <div style={{height: `${val}%`}} className={`absolute bottom-0 w-full transition-all duration-1000 ${col === 'red' ? 'bg-red-800' : col === 'blue' ? 'bg-blue-600' : 'bg-green-700'}`}></div>
+                                        {mode === 'HARD' && label !== 'LIBERTAD' && <div className="absolute bottom-[40%] w-full h-0.5 bg-red-500 z-10"></div>}
+                                    </div>
+                                    <span className={`mt-2 font-bold text-xs ${mode === 'HARD' && val < 45 && label !== 'LIBERTAD' ? 'text-red-500 animate-pulse' : ''}`}>{label} {val}%</span>
                                 </div>
                             ))}
                         </div>
-                        <div className="bg-gray-900 text-green-400 p-6 font-mono text-left border-l-4 border-green-600 mb-8 shadow-inner">> {dailyMsg}<span className="animate-pulse">_</span></div>
-                        <button onClick={continueFromDaily} className="w-full bg-udal-gold text-white py-4 font-bold hover:bg-yellow-600 transition uppercase tracking-widest shadow-lg">{btnPhrase}</button>
+                        <div className={`text-lg p-6 font-serif text-left border-l-4 mb-8 shadow-inner italic bg-gray-50 text-gray-800 ${currentConfig.border}`}>"{dailyMsg}"</div>
+                        <button onClick={continueFromDaily} className={`w-full text-white py-4 font-bold transition uppercase tracking-widest shadow-lg ${currentConfig.btn}`}>CONTINUAR</button>
                     </div>
                 </div>
             );
 
-            // RENDER JUEGO
             const currentScenario = SCENARIOS[stage-1];
             const currentEvent = EVENTS[stage-1]; 
 
             return (
-                <div className="min-h-screen flex flex-col bg-gray-100">
-                    <header className="bg-udal-blue text-white p-4 border-b-4 border-udal-red sticky top-0 z-50 flex justify-between shadow-xl">
-                        <h1 className="title-font font-bold text-xl tracking-widest text-white">{stateName.toUpperCase()}</h1>
+                <div className={`min-h-screen flex flex-col ${currentConfig.appBg}`}>
+                    <header className={`text-white p-4 border-b-4 sticky top-0 z-50 flex justify-between shadow-xl ${currentConfig.headerBg} ${mode==='EASY'?'border-emerald-800':'border-udal-red'}`}>
+                        <h1 className="title-font font-bold text-xl tracking-widest">{stateName.toUpperCase()}</h1>
                         <div className="flex gap-4 items-center">
-                            <div className="text-xs font-bold text-red-300">DEROGACIONES: {derogationCount}/3</div>
-                            <div className="bg-white text-udal-blue text-xs px-3 py-1 font-bold rounded">ETAPA {stage} / 10</div>
+                            <div className="text-xs font-bold opacity-80">DEROGACIONES: {derogationCount}/{mode === 'EASY' ? '∞' : currentConfig.failLimit}</div>
+                            <div className={`text-xs px-3 py-1 font-bold rounded ${mode==='HARD'?'bg-red-900 text-white':'bg-white text-udal-blue'}`}>ETAPA {stage}/10</div>
                         </div>
                     </header>
                     <div className="flex-grow grid grid-cols-1 lg:grid-cols-12 max-w-7xl mx-auto w-full gap-0 shadow-2xl my-6 bg-white min-h-[80vh]">
                         <div className="lg:col-span-8 p-10 bg-gray-50 overflow-y-auto border-r border-gray-200">
-                            
-                            {/* FASE A: ESCENARIO */}
                             {subStage === 'SCENARIO' && currentScenario && (
                                 <div className="animate-fade-in">
-                                    <div className="mb-8 border-l-4 border-udal-blue pl-6 py-2">
-                                        <h2 className="text-3xl title-font text-udal-blue mb-4">{currentScenario.title}</h2>
-                                        <p className="font-serif text-lg text-gray-800 leading-relaxed italic">"{currentScenario.desc}"</p>
+                                    <div className={`mb-8 border-l-4 pl-6 py-2 ${currentConfig.border}`}>
+                                        <h2 className={`text-3xl title-font mb-4 ${currentConfig.textMain}`}>{currentScenario.title}</h2>
+                                        <p className="font-serif text-lg text-gray-800 leading-relaxed italic">
+                                            "{currentScenario.contexts[mode]}"
+                                        </p>
                                     </div>
                                     <div className="grid gap-6">
                                         {currentScenario.options.map((opt, i) => (
-                                            <div key={i} onClick={() => handleScenario(opt, currentScenario.cat)} className="tooltip-container group relative bg-white p-6 shadow-md border-2 border-gray-200 hover:border-udal-gold cursor-pointer transition-all hover:-translate-y-1">
-                                                <div className="tooltip-content opacity-0 invisible absolute bottom-full left-0 mb-3 w-full bg-udal-blue text-white text-xs p-4 rounded shadow-2xl transition-all duration-300 z-50 pointer-events-none border border-udal-gold">
-                                                    <strong className="text-udal-gold block text-sm mb-1 title-font">{opt.auth.name}</strong>
-                                                    <em className="text-gray-200 block mb-2">{opt.auth.work}</em>
+                                            <div key={i} onClick={() => handleScenario(opt, currentScenario.cat)} className={`tooltip-container group relative bg-white p-6 shadow-md border-2 cursor-pointer transition-all hover:-translate-y-1 ${mode==='EASY'?'hover:border-emerald-500':'hover:border-udal-gold'} border-gray-200`}>
+                                                <div className={`tooltip-content opacity-0 invisible absolute bottom-full left-0 mb-3 w-full text-white text-xs p-4 rounded shadow-2xl transition-all duration-300 z-50 pointer-events-none ${currentConfig.headerBg}`}>
+                                                    <strong className="text-yellow-400 block text-sm mb-1 title-font">{opt.auth.name}</strong>
+                                                    <em className="opacity-80 block mb-2">{opt.auth.work}</em>
                                                     <p className="font-serif">{opt.auth.bio}</p>
                                                 </div>
-                                                <div className="flex justify-between items-center mb-3">
-                                                    <span className="text-xs font-bold text-udal-red uppercase tracking-widest">{opt.auth.name}</span>
-                                                </div>
-                                                <p className="font-serif text-gray-900 text-lg leading-relaxed">"{opt.text}"</p>
+                                                <span className={`text-xs font-bold uppercase tracking-widest ${currentConfig.accent}`}>{opt.auth.name}</span>
+                                                <p className="font-bold text-gray-900 text-lg mt-1 mb-2">{opt.btnTitle}</p>
+                                                <p className="font-serif text-gray-600 text-sm italic border-t pt-2">"{opt.explanation}"</p>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             )}
-
-                            {/* FASE B: EVENTOS */}
                             {subStage === 'EVENT' && currentEvent && (
                                 <div className="animate-fade-in">
-                                    
                                     {customInputMode ? (
-                                        <div className="max-w-2xl mx-auto mt-6 bg-white border-4 border-udal-gold p-8 shadow-2xl">
-                                            <h2 className="text-2xl title-font text-udal-gold mb-6 font-bold text-center">ESCRIBE TU DESTINO</h2>
-                                            <div className="space-y-4">
-                                                <div>
-                                                    <label className="block text-xs font-bold text-udal-blue uppercase mb-1">Texto del Artículo</label>
-                                                    <textarea value={customText} onChange={e => setCustomText(e.target.value)} className="w-full p-4 border-2 border-gray-300 bg-gray-50 font-serif h-32 focus:border-udal-gold outline-none" placeholder="Ej: Se declara que todo ser humano es un fin en sí mismo..."></textarea>
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-bold text-udal-blue uppercase mb-1">Fundamento / Autor</label>
-                                                    <input value={customSource} onChange={e => setCustomSource(e.target.value)} className="w-full p-4 border-2 border-gray-300 bg-gray-50 title-font font-bold focus:border-udal-gold outline-none" placeholder="Ej: Carta de los Derechos Propios" />
-                                                </div>
-                                                <button onClick={submitCustomOption} disabled={!customText || !customSource} className="w-full bg-udal-gold text-white py-4 font-bold uppercase tracking-widest hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed">RATIFICAR EN LA CONSTITUCIÓN</button>
-                                            </div>
+                                        <div className={`max-w-2xl mx-auto mt-6 bg-white border-4 p-8 shadow-2xl ${currentConfig.border}`}>
+                                            <h2 className={`text-2xl title-font mb-6 font-bold text-center ${currentConfig.textMain}`}>ESCRIBE TU DESTINO</h2>
+                                            <textarea value={customText} onChange={e => setCustomText(e.target.value)} className="w-full p-4 border-2 mb-4 h-32 focus:outline-none" placeholder="Escribe el artículo..."></textarea>
+                                            <input value={customSource} onChange={e => setCustomSource(e.target.value)} className="w-full p-4 border-2 mb-4 focus:outline-none" placeholder="Autor/Fuente..." />
+                                            <button onClick={submitCustomOption} disabled={!customText} className={`w-full text-white py-4 font-bold uppercase tracking-widest ${currentConfig.btn}`}>RATIFICAR</button>
                                         </div>
                                     ) : (
                                         <div className="max-w-2xl mx-auto mt-6">
                                             <div className="text-center mb-8">
-                                                <div className="inline-block text-4xl mb-2 text-udal-gold">✦</div>
-                                                <h2 className="text-3xl title-font text-udal-blue mb-2">{currentEvent.title}</h2>
-                                                <p className="italic text-gray-600 font-serif leading-relaxed">"{currentEvent.context}"</p>
+                                                <div className={`inline-block text-4xl mb-2 ${mode==='EASY'?'text-emerald-600':'text-udal-gold'}`}>✦</div>
+                                                <h2 className={`text-3xl title-font mb-2 ${currentConfig.textMain}`}>{currentEvent.title}</h2>
+                                                <p className="italic text-gray-600 font-serif">"{currentEvent.context}"</p>
                                             </div>
-
-                                            {currentEvent.type === 'SOURCE' && (
-                                                <div className="space-y-4">
-                                                    {currentEvent.opts.map((opt, i) => (
-                                                        <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className="w-full text-left bg-white border-l-4 border-udal-blue p-5 shadow hover:bg-blue-50 transition group">
-                                                            <span className="block text-xs font-bold text-gray-400 uppercase mb-1">{opt.label}</span>
-                                                            <h3 className="font-bold text-udal-blue text-lg mb-1 title-font">{opt.title}</h3>
-                                                            <div className="flex justify-between items-center">
-                                                                <p className="text-sm text-gray-700 font-serif italic">"{opt.txt}"</p>
-                                                                <span className="text-xs text-udal-red font-bold ml-2">({opt.auth ? opt.auth.name : 'Desconocido'})</span>
-                                                            </div>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-
-                                            {currentEvent.type === 'CRISIS' && (
-                                                <div className="border-4 double border-udal-red p-6 bg-white shadow-xl">
-                                                    <h3 className="text-center text-udal-red font-bold uppercase tracking-widest mb-6 border-b pb-2">PROTOCOLO DE EMERGENCIA</h3>
-                                                    <div className="space-y-3">
-                                                        {currentEvent.opts.map((opt, i) => (
-                                                            <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className="w-full text-left p-4 bg-gray-50 border hover:bg-red-50 hover:border-red-300 transition flex flex-col">
-                                                                <span className="font-bold text-udal-blue">{opt.title}</span>
-                                                                <span className="text-sm text-gray-600 italic">"{opt.txt}"</span>
-                                                                <span className="text-xs text-right text-gray-400 mt-1">- {opt.auth ? opt.auth.name : 'Desconocido'}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {currentEvent.type === 'FINAL' && (
-                                                <div className="space-y-4">
-                                                    {currentEvent.opts.map((opt, i) => (
-                                                        <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className={`w-full text-left bg-white border-l-4 ${opt.t === 'C' || opt.isCustom ? 'border-green-500 bg-green-50 hover:bg-green-100' : 'border-udal-blue hover:bg-blue-50'} p-5 shadow transition group`}>
-                                                            <h3 className="font-bold text-udal-blue text-lg mb-1 title-font">{opt.title}</h3>
-                                                            <p className="text-sm text-gray-700 font-serif italic">"{opt.txt}"</p>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
+                                            <div className="space-y-4">
+                                                {currentEvent.opts.map((opt, i) => (
+                                                    <button key={i} onClick={() => handleEventOption(opt, currentEvent.cat)} className={`w-full text-left bg-white border-l-4 p-5 shadow transition group ${mode==='EASY'?'border-emerald-500 hover:bg-emerald-50':'border-udal-blue hover:bg-blue-50'}`}>
+                                                        <h3 className={`font-bold text-lg mb-1 title-font ${currentConfig.textMain}`}>{opt.title}</h3>
+                                                        <p className="text-sm text-gray-700 font-serif italic mb-2">"{opt.txt}"</p>
+                                                        <div className="text-xs text-gray-500 font-bold text-right border-t pt-2 mt-2">CONSECUENCIA: {opt.outcome.substring(0, 50)}...</div>
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>
                             )}
                         </div>
-
-                        <div className="lg:col-span-4 bg-udal-blue border-l-4 border-udal-gold flex flex-col h-[80vh] relative">
-                            <div className="bg-white/10 p-5 text-center border-b border-white/20 shadow-lg z-10 backdrop-blur-sm">
-                                <h3 className="title-font text-xl text-udal-gold tracking-[0.2em] font-bold">PROYECTO DE<br/>CONSTITUCIÓN</h3>
-                                <p className="text-[10px] text-blue-200 mt-2 uppercase font-bold">Lex Fundamentalis</p>
-                            </div>
-                            <div className="flex-grow overflow-y-auto p-6 space-y-8 custom-scroll bg-[#001030]" ref={scrollRef}>
-                                {log.length === 0 && <div className="text-center opacity-30 mt-24"><div className="text-6xl mb-4 grayscale">⚖️</div><p className="font-serif text-udal-gold">Esperando...</p></div>}
+                        <div className={`lg:col-span-4 border-l-4 flex flex-col h-[80vh] relative ${currentConfig.border} ${currentConfig.headerBg}`}>
+                            <div className="bg-white/10 p-5 text-center border-b border-white/20 backdrop-blur-sm"><h3 className="title-font text-xl text-white font-bold">PROYECTO DE<br/>CONSTITUCIÓN</h3></div>
+                            <div className="flex-grow overflow-y-auto p-6 space-y-8 custom-scroll" ref={scrollRef}>
                                 {log.map(art => (
-                                    <div key={art.id} className={`animate-fade-in relative pl-4 border-l-2 ${art.derogated ? "border-gray-600" : "border-udal-gold/50"}`}>
-                                        <span className={`absolute -left-[5px] top-0 w-2 h-2 rounded-full ${art.derogated ? "bg-gray-600" : "bg-udal-gold"}`}></span>
-                                        <div className="flex justify-between items-baseline">
-                                            <span className={`block title-font font-bold text-sm mb-2 ${art.derogated ? "text-gray-500 line-through" : "text-udal-gold"}`}>ARTÍCULO {art.id}</span>
-                                            {art.derogated && <span className="text-[10px] text-red-500 font-bold ml-2">DEROGADO</span>}
-                                        </div>
-                                        <p className={`font-serif text-justify text-sm leading-relaxed mb-2 ${art.derogated ? "text-gray-600 line-through" : "text-gray-300"}`}>{art.text}</p>
-                                        <p className="text-right text-[10px] text-gray-500 font-bold uppercase">{art.source}</p>
+                                    <div key={art.id} className={`animate-fade-in relative pl-4 border-l-2 ${art.derogated ? "border-gray-500 opacity-50" : "border-white"}`}>
+                                        <span className={`block title-font font-bold text-sm mb-2 ${art.derogated ? "text-gray-400 line-through" : "text-yellow-400"}`}>ARTÍCULO {art.id}</span>
+                                        <p className={`font-serif text-justify text-sm leading-relaxed mb-2 text-white`}>{art.text}</p>
                                     </div>
                                 ))}
                             </div>
